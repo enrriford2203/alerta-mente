@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Herramienta educativa de análisis lingüístico y reflexión sobre bienestar emocional.">
+  <meta name="theme-color" content="#eaf1fb">
+  <title>ALERTA-MENTE | Herramienta educativa</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div aria-hidden="true">💙 🌿</div>
+  <h1>ALERTA-MENTE</h1>
+  <p>Sistema educativo de análisis lingüístico y orientación emocional</p>
+  <small>Procesamiento del lenguaje natural · Herramienta de reflexión</small>
+</header>
+<main class="container">
+  <section class="notice">
+    <b>Antes de comenzar:</b> esta página es pública. No escribas nombres, teléfonos, direcciones, contraseñas ni información que identifique a alguien. El análisis se realiza en tu navegador; el texto no se envía a un servidor ni se guarda en el historial. Las estadísticas e historial se almacenan únicamente en este navegador y pueden borrarse desde aquí.
+  </section>
+  <section class="card">
+    <h2>💬 ANÁLISIS DE TEXTO</h2>
+    <p>Describe cómo te sientes o qué situación personal está teniendo un impacto emocional. Usa un ejemplo ficticio si solo quieres probar el funcionamiento.</p>
+    <textarea id="texto" maxlength="5000" placeholder="Escribe aquí una descripción general, sin nombres ni datos personales..."></textarea>
+    <div class="counter"><span id="count">0</span>/5000</div>
+    <div class="actions"><button class="primary" id="analyze">🔎 Analizar texto</button><button id="clear">🧹 Limpiar</button></div>
+    <div id="message" role="status" aria-live="polite"></div>
+  </section>
+  <section id="results" class="hidden" aria-live="polite"><h2>Resultados del análisis</h2><div id="resultCards"></div></section>
+  <section class="card">
+    <h2>🧭 HERRAMIENTAS DEL SISTEMA</h2>
+    <div class="tools">
+      <button id="nlpBtn">🧩 Procesamiento del lenguaje natural</button>
+      <button id="techBtn">📊 Datos y evaluación</button>
+      <button id="statsBtn">📈 Estadísticas locales</button>
+      <button id="historyBtn">🗂️ Historial local</button>
+      <button id="homeBtn">🏠 Inicio</button>
+      <button id="deleteBtn">🗑️ Borrar historial</button>
+    </div>
+    <div id="toolsOutput"></div>
+  </section>
+  <section class="notice">
+    <b>Alcance y apoyo:</b> el sistema identifica patrones de palabras y frases; no comprende toda la situación, no detecta de forma fiable una condición de salud y no realiza diagnósticos. No debe utilizarse para vigilar, clasificar o tomar decisiones sobre otras personas. Si algo te preocupa, habla con una persona adulta de confianza. En México puedes llamar a Línea de la Vida al 800 911 2000; ante una emergencia, 911.
+  </section>
+  <footer>ALERTA-MENTE · Versión estática gratuita · Procesamiento local en el navegador</footer>
+</main>
+<script src="app.js" defer></script>
+</body></html>
