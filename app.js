@@ -53,6 +53,7 @@ if(ctx.dominios.includes('escolar o laboral')&&!has(['examen','examenes','califi
 if(ctx.dominios.includes('económico'))add('Si la preocupación es económica, conversa con una persona adulta de confianza sobre las necesidades inmediatas y los apoyos disponibles; no tienes que resolverlo sin ayuda.');
 if(slang?.tipo==='malestar')add('La expresión coloquial puede comunicar frustración o agobio; intenta identificar qué situación la provocó y qué tipo de apoyo necesitas.');
 if(cat==='bienestar'){
+if(has(['calificaciones','aprobatorias','saque buenas calificaciones','obtuve buenas calificaciones','aprobar','aprobe']))add('Reconoce tu esfuerzo por conseguir calificaciones aprobatorias. Identifica qué hábitos de estudio te funcionaron y mantenlos junto con pausas y descanso.');
 add('Identifica qué actividad, relación o logro contribuyó a que te sintieras bien y piensa cómo mantener ese apoyo de manera equilibrada.');
 add('Comparte tus avances con alguien de confianza y conserva tiempo para descansar.');
 }else if(cat==='neutral'&&!rec.length){
