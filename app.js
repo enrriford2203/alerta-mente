@@ -85,5 +85,5 @@ $('clear').onclick=()=>{$('texto').value='';$('count').textContent='0';$('messag
 $('homeBtn').onclick=()=>{$('clear').click();$('toolsOutput').replaceChildren();window.scrollTo({top:0,behavior:'smooth'})};$('statsBtn').onclick=showStats;$('historyBtn').onclick=showProtectedHistory;$('techBtn').onclick=showTech;$('changePasswordBtn').onclick=changePassword;
 $('deleteBtn').onclick=protectDeleteHistory;
 $('nlpBtn').onclick=()=>{if(!lastText){$('toolsOutput').textContent='Primero realiza un análisis. El texto solo permanece en memoria mientras esta página esté abierta.';return}const t=tokenize(lastText),stem=w=>w.replace(/(amientos|imientos|aciones|mente|ando|iendo|ados|adas|idos|idas|es|os|as|s)$/,'');$('toolsOutput').innerHTML=card('TEXTO ACTUAL (SOLO EN MEMORIA)',esc(lastText))+card('TOKENIZACIÓN',pills(t))+card('LEMATIZACIÓN APROXIMADA',pills(t))+card('STEMIZACIÓN APROXIMADA',pills(t.map(stem)))};
-fetch('assets/config.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar la configuración del modelo.');return r.json()}).then(data=>{C=data;$('analyze').disabled=false}).catch(()=>{$('message').innerHTML='<div class="alert error">No se pudo iniciar el sistema. Verifica que los archivos estén publicados juntos.</div>';$('analyze').disabled=true});
-$('analyze').disabled=true;
+C=window.ALERTA_MENTE_CONFIG;
+if(C){$('analyze').disabled=false}else{$('message').innerHTML='<div class="alert error">No se pudo cargar la configuración integrada del sistema.</div>';$('analyze').disabled=true;}
