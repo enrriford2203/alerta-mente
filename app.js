@@ -131,7 +131,15 @@ async function downloadUsbCopy(){
     if(responses.some(response=>!response.ok))throw new Error('No se pudieron descargar todos los archivos.');
     const [css,config,app]=await Promise.all(responses.map(response=>response.text()));
     const safeScript=source=>source.replace(/<\/script/gi,'<\\/script');
-    const html='<!doctype html>\n<html lang="es-MX">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>ALERTA-MENTE | Herramienta educativa</title>\n<style>\n'+css+'\n</style>\n</head>\n<body>\n'+document.body.innerHTML.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'')+'\n<script>\n'+safeScript(config)+'\n</script>\n<script>\n'+safeScript(app)+'\n</script>\n</body>\n</html>';
+    const copyBody=document.body.cloneNode(true);
+    copyBody.querySelectorAll('textarea,input').forEach(field=>{field.value='';field.textContent='';field.removeAttribute('value')});
+    const count=copyBody.querySelector('#count');if(count)count.textContent='0';
+    ['message','resultCards','toolsOutput','usbDownloadStatus'].forEach(id=>copyBody.querySelector('#'+id)?.replaceChildren());
+    copyBody.querySelector('#results')?.classList.add('hidden');
+    copyBody.querySelectorAll('form').forEach(form=>form.remove());
+    const copiedButton=copyBody.querySelector('#downloadUsb');if(copiedButton)copiedButton.disabled=false;
+    const bodyHtml=copyBody.innerHTML.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
+    const html='<!doctype html>\n<html lang="es-MX">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>ALERTA-MENTE | Herramienta educativa</title>\n<style>\n'+css+'\n</style>\n</head>\n<body>\n'+bodyHtml+'\n<script>\n'+safeScript(config)+'\n</script>\n<script>\n'+safeScript(app)+'\n</script>\n</body>\n</html>';
     const blob=new Blob([html],{type:'text/html;charset=utf-8'});
     const url=URL.createObjectURL(blob),link=document.createElement('a');
     link.href=url;link.download='ALERTA-MENTE-USB.html';document.body.append(link);link.click();link.remove();
