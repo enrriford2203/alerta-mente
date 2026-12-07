@@ -116,3 +116,29 @@ $('deleteBtn').onclick=protectDeleteHistory;
 $('nlpBtn').onclick=()=>{if(!lastText){$('toolsOutput').textContent='Primero realiza un análisis. El texto solo permanece en memoria mientras esta página esté abierta.';return}const t=tokenize(lastText),stem=w=>w.replace(/(amientos|imientos|aciones|mente|ando|iendo|ados|adas|idos|idas|es|os|as|s)$/,'');$('toolsOutput').innerHTML=card('TEXTO ACTUAL (SOLO EN MEMORIA)',esc(lastText))+card('TOKENIZACIÓN',pills(t))+card('LEMATIZACIÓN APROXIMADA',pills(t))+card('STEMIZACIÓN APROXIMADA',pills(t.map(stem)))};
 C=window.ALERTA_MENTE_CONFIG;
 if(C){$('analyze').disabled=false}else{$('message').innerHTML='<div class="alert error">No se pudo cargar la configuración integrada del sistema.</div>';$('analyze').disabled=true;}
+
+async function downloadUsbCopy(){
+  const button=$('downloadUsb'),status=$('usbDownloadStatus');
+  if(!button||!status)return;
+  button.disabled=true;
+  status.textContent='Preparando el archivo…';
+  try{
+    const cssUrl=document.querySelector('link[rel="stylesheet"]')?.href;
+    const configUrl=document.querySelector('script[src*="config.js"]')?.src;
+    const appUrl=document.querySelector('script[src*="app.js"]')?.src;
+    if(!cssUrl||!configUrl||!appUrl)throw new Error('No se encontraron los archivos necesarios.');
+    const responses=await Promise.all([fetch(cssUrl),fetch(configUrl),fetch(appUrl)]);
+    if(responses.some(response=>!response.ok))throw new Error('No se pudieron descargar todos los archivos.');
+    const [css,config,app]=await Promise.all(responses.map(response=>response.text()));
+    const safeScript=source=>source.replace(/<\/script/gi,'<\\/script');
+    const html='<!doctype html>\n<html lang="es-MX">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>ALERTA-MENTE | Herramienta educativa</title>\n<style>\n'+css+'\n</style>\n</head>\n<body>\n'+document.body.innerHTML.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'')+'\n<script>\n'+safeScript(config)+'\n</script>\n<script>\n'+safeScript(app)+'\n</script>\n</body>\n</html>';
+    const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download='ALERTA-MENTE-USB.html';document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    status.textContent='Descarga lista. Copia ALERTA-MENTE-USB.html a tu memoria USB y ábrelo en la otra computadora con un navegador.';
+  }catch(error){
+    status.textContent='No se pudo preparar la descarga. Comprueba tu conexión e inténtalo de nuevo.';
+  }finally{button.disabled=false}
+}
+$('downloadUsb')?.addEventListener('click',downloadUsbCopy);
