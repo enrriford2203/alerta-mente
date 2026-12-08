@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -92,6 +92,10 @@ ANXIETY = [
     "ansiedad", "ataque de panico", "ataques de panico", "no puedo dejar de preocuparme",
     "me preocupo por todo", "mi mente no se apaga", "siento que algo malo va a pasar",
     "tengo miedo todo el tiempo", "estoy muy nervioso", "estoy muy nerviosa",
+    "estoy preocupado por reprobar", "estoy preocupada por reprobar",
+    "me preocupa reprobar", "tengo miedo de reprobar", "temo reprobar",
+    "me preocupa perder mis materias", "estoy preocupado por mis materias",
+    "estoy preocupada por mis materias", "me angustia reprobar",
 ]
 URGENT = [
     "pensamientos suicidas", "ideas suicidas", "quiero suicidarme",
@@ -102,6 +106,10 @@ STRESS = [
     "estoy estresado", "estoy estresada", "mucha presion", "todo se me viene encima",
     "tengo demasiadas responsabilidades", "no puedo con todo", "me siento al limite",
     "me cuesta concentrarme", "no puedo organizarme", "me siento agotado",
+    "estoy preocupado por reprobar", "estoy preocupada por reprobar",
+    "me preocupa reprobar", "tengo miedo de reprobar", "temo reprobar",
+    "me preocupa perder mis materias", "estoy preocupado por mis materias",
+    "estoy preocupada por mis materias", "me angustia reprobar",
 ]
 RELATIONSHIP = [
     "termine con mi novio", "termine con mi novia", "termine mi relacion",
@@ -111,6 +119,8 @@ RELATIONSHIP = [
 SCHOOL = [
     "me cuesta estudiar", "no entiendo la tarea", "tengo muchas tareas",
     "me cuesta concentrarme", "me va mal en la escuela", "presion academica",
+    "reprobar mis materias", "reprobar una materia", "reprobar materias",
+    "perder mis materias", "me preocupa reprobar", "temo reprobar",
 ]
 SLEEP = ["no puedo dormir", "me cuesta dormir", "duermo mal", "tengo insomnio", "pesadillas"]
 ANGER = ["estoy enojado", "estoy enojada", "tengo mucho coraje", "estoy furioso", "estoy furiosa"]
@@ -133,7 +143,8 @@ def analyze(text: str) -> dict:
 
     emotion_groups = {
         "tristeza": ["estoy triste", "me siento triste", "me siento desanimado", "me siento desanimada", "estoy llorando"],
-        "miedo o inseguridad": ["tengo miedo", "estoy asustado", "estoy asustada", "me siento inseguro", "me siento insegura"],
+        "miedo o inseguridad": ["tengo miedo", "estoy asustado", "estoy asustada", "me siento inseguro", "me siento insegura", "tengo miedo de reprobar", "temo reprobar"],
+        "preocupación": ["estoy preocupado", "estoy preocupada", "me preocupa reprobar", "estoy preocupado por reprobar", "estoy preocupada por reprobar", "me angustia reprobar"],
         "enojo o frustración": ANGER,
         "soledad": LONELY,
         "agotamiento": ["estoy agotado", "estoy agotada", "no tengo energia", "me siento sin fuerzas", "estoy cansado", "estoy cansada"],
