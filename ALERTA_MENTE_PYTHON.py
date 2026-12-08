@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.1.7"
+VERSION = "2.1.8"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
