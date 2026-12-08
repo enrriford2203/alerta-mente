@@ -232,9 +232,9 @@ def analyze(text: str) -> dict:
         add("Si quieres expresar una emoción difícil, describe qué ocurrió y cómo te sentiste con palabras respetuosas. También puedes mantener las actividades y relaciones que te aportan tranquilidad.")
     else:
         if urgent_hits:
-        add("Si esta frase describe algo que te está pasando, busca ahora a una persona adulta de confianza y explícale que necesitas ayuda y compañía.")
-        add("Si hay peligro inmediato, llama al 911 en México o pide a una persona cercana que lo haga.")
-    else:
+            add("Si esta frase describe algo que te está pasando, busca ahora a una persona adulta de confianza y explícale que necesitas ayuda y compañía.")
+            add("Si hay peligro inmediato, llama al 911 en México o pide a una persona cercana que lo haga.")
+        else:
         if depression_hits:
             add("La mención de depresión merece atención, pero este programa no puede diagnosticarla. Si describe tu situación, habla con una persona adulta de confianza y solicita orientación profesional.")
         if anxiety_hits:
