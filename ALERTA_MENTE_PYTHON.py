@@ -1,0 +1,446 @@
+# -*- coding: utf-8 -*-
+"""
+ALERTA-MENTE - Aplicacion de escritorio nativa en Python.
+No utiliza HTML, JavaScript, Electron, navegador ni paquetes externos.
+Requiere Python 3 con Tkinter (incluido normalmente en Windows).
+Ejecutar: python ALERTA_MENTE_PYTHON.py
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import secrets
+import unicodedata
+from datetime import datetime
+from pathlib import Path
+import tkinter as tk
+from tkinter import ttk, messagebox, simpledialog
+
+APP_NAME = "ALERTA-MENTE"
+VERSION = "2.0.0"
+INITIAL_PASSWORD = "AlertaMente2026!"
+MAX_TEXT = 5000
+
+
+def normalize(text: str) -> str:
+    text = unicodedata.normalize("NFD", text.lower())
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
+    text = re.sub(r"[^a-z0-9ñ ]", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def has_any(text: str, phrases) -> bool:
+    normalized = normalize(text)
+    for phrase in phrases:
+        p = normalize(phrase)
+        if p and re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", normalized):
+            # Evita que una negacion cercana convierta una frase negada en señal positiva.
+            before = normalized[:re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", normalized).start()]
+            if re.search(r"\b(no|nunca|jamas|ya no)\s+(?:\w+\s+){0,2}$", before):
+                continue
+            return True
+    return False
+
+
+def find_matches(text: str, phrases) -> list[str]:
+    normalized = normalize(text)
+    found = []
+    for phrase in phrases:
+        p = normalize(phrase)
+        if p and re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", normalized):
+            found.append(phrase)
+    return found
+
+
+POSITIVE = [
+    "me siento bien", "me siento muy bien", "estoy feliz", "me siento feliz",
+    "estoy contento", "estoy contenta", "me siento tranquilo", "me siento tranquila",
+    "me siento en paz", "estoy orgulloso", "estoy orgullosa", "me siento motivado",
+    "me siento motivada", "tengo esperanza", "me fue bien", "me siento alegre",
+    "me siento satisfecho", "me siento satisfecha", "estoy emocionado",
+    "estoy emocionada", "calificaciones aprobatorias", "mis calificaciones fueron aprobatorias",
+    "saque buenas calificaciones", "obtuve buenas calificaciones", "aprobe el examen",
+]
+NEGATIVE = [
+    "me siento mal", "me siento muy mal", "me siento horrible", "me siento fatal",
+    "me siento triste", "estoy triste", "me siento deprimido", "me siento deprimida",
+    "entre en depresion", "tengo depresion", "sufro depresion", "tengo ansiedad",
+    "siento ansiedad", "estoy ansioso", "estoy ansiosa", "tengo miedo",
+    "me siento solo", "me siento sola", "me siento vacio", "me siento vacia",
+    "no puedo mas", "estoy desesperado", "estoy desesperada", "me siento destrozado",
+    "me siento destrozada", "ando que me lleva la chingada", "me siento de la verga",
+    "me siento de poca madre", "estoy agotado", "estoy agotada", "no tengo ganas de nada",
+    "nada me interesa", "no disfruto nada", "me siento sobrepasado", "me siento sobrepasada",
+    "me siento rechazado", "me siento rechazada", "me siento culpable",
+]
+DEPRESSION = [
+    "depresion", "deprimido", "deprimida", "tristeza profunda", "no disfruto nada",
+    "nada me ilusiona", "perdi el interes", "me siento sin esperanza",
+    "no tengo ganas de vivir", "me siento vacio", "me siento vacia",
+]
+ANXIETY = [
+    "ansiedad", "ataque de panico", "ataques de panico", "no puedo dejar de preocuparme",
+    "me preocupo por todo", "mi mente no se apaga", "siento que algo malo va a pasar",
+    "tengo miedo todo el tiempo", "estoy muy nervioso", "estoy muy nerviosa",
+]
+URGENT = [
+    "pensamientos suicidas", "ideas suicidas", "quiero suicidarme",
+    "quiero quitarme la vida", "quiero hacerme dano", "quiero lastimarme",
+    "pensamientos de hacerme dano", "no quiero seguir viviendo",
+]
+STRESS = [
+    "estoy estresado", "estoy estresada", "mucha presion", "todo se me viene encima",
+    "tengo demasiadas responsabilidades", "no puedo con todo", "me siento al limite",
+    "me cuesta concentrarme", "no puedo organizarme", "me siento agotado",
+]
+RELATIONSHIP = [
+    "termine con mi novio", "termine con mi novia", "termine mi relacion",
+    "me dejo mi novio", "me dejo mi novia", "discuti con mi pareja",
+    "problemas con mi pareja", "me siento rechazado", "me siento rechazada",
+]
+SCHOOL = [
+    "me cuesta estudiar", "no entiendo la tarea", "tengo muchas tareas",
+    "me cuesta concentrarme", "me va mal en la escuela", "presion academica",
+]
+SLEEP = ["no puedo dormir", "me cuesta dormir", "duermo mal", "tengo insomnio", "pesadillas"]
+ANGER = ["estoy enojado", "estoy enojada", "tengo mucho coraje", "estoy furioso", "estoy furiosa"]
+LONELY = ["me siento solo", "me siento sola", "nadie me entiende", "no tengo amigos", "me excluyen"]
+BULLYING = ["me hacen bullying", "sufro bullying", "me acosan", "se burlan de mi", "me amenazan"]
+FAMILY = ["problemas en casa", "mis padres discuten", "violencia familiar", "tengo problemas con mi familia"]
+FALL = ["me cai de las escaleras", "me cai", "me he caido", "me golpee", "me resbale"]
+
+
+def analyze(text: str) -> dict:
+    n = normalize(text)
+    positive_hits = find_matches(text, POSITIVE)
+    negative_hits = find_matches(text, NEGATIVE)
+    depression_hits = find_matches(text, DEPRESSION)
+    anxiety_hits = find_matches(text, ANXIETY)
+    urgent_hits = find_matches(text, URGENT)
+    stress_hits = find_matches(text, STRESS)
+    relationship_hits = find_matches(text, RELATIONSHIP)
+    # Explicit mental-health terms and strong negative phrases take precedence over positive vocabulary.
+    strong_negative = bool(depression_hits or anxiety_hits or negative_hits)
+    if urgent_hits or strong_negative or stress_hits or relationship_hits:
+        category = "MALESTAR"
+    elif positive_hits:
+        category = "BIENESTAR"
+    else:
+        category = "NEUTRAL"
+
+    signals = []
+    if depression_hits:
+        signals.append("expresiones relacionadas con tristeza profunda o depresión")
+    if anxiety_hits:
+        signals.append("expresiones relacionadas con ansiedad o preocupación")
+    if stress_hits:
+        signals.append("señales de estrés o sobrecarga")
+    if relationship_hits:
+        signals.append("un conflicto o cambio en una relación")
+    if find_matches(text, LONELY):
+        signals.append("sensación de soledad o aislamiento")
+    if find_matches(text, BULLYING):
+        signals.append("posible acoso o intimidación")
+    if find_matches(text, FAMILY):
+        signals.append("tensión o dificultades familiares")
+    if find_matches(text, ANGER):
+        signals.append("enojo o frustración")
+    if find_matches(text, SLEEP):
+        signals.append("dificultades de sueño")
+    if find_matches(text, SCHOOL):
+        signals.append("dificultades escolares")
+    if find_matches(text, FALL):
+        signals.append("mención de una caída o golpe")
+
+    recommendations = []
+    def add(item):
+        if item not in recommendations:
+            recommendations.append(item)
+
+    if urgent_hits:
+        add("Este texto contiene una expresión que merece atención inmediata. Si describe algo que te está pasando, busca ahora a una persona adulta de confianza y dile claramente que necesitas apoyo y compañía.")
+        add("Si existe peligro inmediato, llama al servicio de emergencias de tu país (911 en México) o pide a una persona cercana que lo haga.")
+        add("No te quedes a solas con esta preocupación: acude con un familiar de confianza, orientador escolar o profesional de salud.")
+    else:
+        if depression_hits or any(x in n for x in ["depresion", "deprimido", "deprimida"]):
+            add("La mención de depresión es importante, pero este programa no puede diagnosticarla. Si describe tu situación, cuéntaselo a una persona adulta de confianza y solicita apoyo de un profesional de salud.")
+        if anxiety_hits:
+            add("Cuando notes que la preocupación aumenta, haz una pausa en un lugar tranquilo y nombra cinco cosas que ves, cuatro que sientes y tres que escuchas. Si se repite o interfiere con tu día, pide apoyo.")
+        if relationship_hits:
+            add("Después de un conflicto o ruptura, date tiempo antes de tomar decisiones importantes. Escribe qué necesitas ahora mismo y conserva tus rutinas básicas de descanso, comida y actividades.")
+        if find_matches(text, FALL):
+            add("Si la caída ocurrió realmente y tienes dolor intenso, mareo, dificultad para moverte o te golpeaste la cabeza, avisa a una persona adulta y solicita valoración médica.")
+        if find_matches(text, SCHOOL):
+            add("Para las tareas, anota lo pendiente, elige una sola actividad y divídela en pasos pequeños de 10 a 15 minutos. Pide aclaraciones sobre lo que no entiendas.")
+        if find_matches(text, SLEEP):
+            add("Intenta mantener horarios regulares y reservar un rato tranquilo antes de dormir. Si las dificultades continúan, coméntalo con una persona adulta de confianza.")
+        if find_matches(text, LONELY):
+            add("Busca una actividad que te interese —deporte, dibujo, lectura, música o un club escolar— y participa poco a poco, sin exigirte hacer amistades de inmediato.")
+        if find_matches(text, BULLYING):
+            add("Si hay burlas, acoso o amenazas, cuéntaselo a una persona adulta de confianza y solicita apoyo en la escuela. No tienes que resolverlo sin ayuda.")
+        if find_matches(text, FAMILY):
+            add("Los conflictos de otras personas no son responsabilidad tuya. Busca apoyo de una persona adulta de confianza que esté fuera del conflicto y prioriza tu seguridad.")
+        if find_matches(text, ANGER):
+            add("Si estás muy enojado, aplaza la conversación difícil, toma un descanso breve y después explica qué ocurrió y qué necesitas sin insultos ni amenazas.")
+        if find_matches(text, STRESS):
+            add("Anota lo que te preocupa, separa lo urgente de lo que puede esperar y empieza con una sola acción pequeña. Incluye pausas entre actividades.")
+        if category == "BIENESTAR":
+            add("Reconoce qué contribuyó a que te sintieras bien y qué puedes repetir para cuidar ese bienestar.")
+        if category == "MALESTAR" and not recommendations:
+            add("Identifica qué situación está pesando más y elige un primer paso manejable. Si el malestar persiste o afecta tus actividades, busca apoyo de una persona adulta de confianza.")
+        if category == "NEUTRAL":
+            add("El texto no contiene suficientes señales claras para interpretar el estado emocional. Puedes describir con más detalle cómo te sentiste y qué impacto tuvo la situación.")
+    return {
+        "category": category,
+        "signals": signals,
+        "recommendations": recommendations[:6],
+        "urgent": bool(urgent_hits),
+        "positive_hits": positive_hits,
+        "negative_hits": negative_hits,
+    }
+
+
+class AlertaMenteApp:
+    def __init__(self, root: tk.Tk):
+        self.root = root
+        self.root.title(f"{APP_NAME} - Herramienta educativa")
+        self.root.geometry("1020x760")
+        self.root.minsize(780, 620)
+        self.root.configure(bg="#eef3f8")
+        self.data_path = Path(__file__).resolve().with_name("alerta_mente_datos.json")
+        self.data = self.load_data()
+        self.build_ui()
+
+    def load_data(self):
+        if self.data_path.exists():
+            try:
+                data = json.loads(self.data_path.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    data.setdefault("history", [])
+                    data.setdefault("password_salt", "")
+                    data.setdefault("password_hash", "")
+                    return data
+            except (OSError, json.JSONDecodeError):
+                pass
+        salt = secrets.token_hex(16)
+        return {
+            "history": [],
+            "password_salt": salt,
+            "password_hash": self.hash_password(INITIAL_PASSWORD, salt),
+        }
+
+    @staticmethod
+    def hash_password(password: str, salt: str) -> str:
+        return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 180000).hex()
+
+    def save_data(self):
+        try:
+            self.data_path.write_text(json.dumps(self.data, ensure_ascii=False, indent=2), encoding="utf-8")
+        except OSError as exc:
+            messagebox.showerror("Error al guardar", f"No se pudieron guardar los datos locales:\n{exc}")
+
+    def verify_password(self, password: str) -> bool:
+        expected = self.data.get("password_hash", "")
+        salt = self.data.get("password_salt", "")
+        return bool(expected and salt and secrets.compare_digest(self.hash_password(password, salt), expected))
+
+    def build_ui(self):
+        style = ttk.Style()
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+        style.configure("TButton", font=("Segoe UI", 10), padding=8)
+        style.configure("Primary.TButton", font=("Segoe UI", 10, "bold"), padding=9)
+        style.configure("TLabel", background="#eef3f8", font=("Segoe UI", 10))
+        style.configure("Title.TLabel", font=("Segoe UI", 23, "bold"), foreground="#17365d")
+        style.configure("Sub.TLabel", font=("Segoe UI", 10), foreground="#496078")
+        style.configure("Card.TLabelframe", background="white", padding=14)
+        style.configure("Card.TLabelframe.Label", background="white", font=("Segoe UI", 11, "bold"), foreground="#17365d")
+
+        header = tk.Frame(self.root, bg="#17365d", padx=22, pady=18)
+        header.pack(fill="x")
+        tk.Label(header, text="💙  ALERTA-MENTE", bg="#17365d", fg="white",
+                 font=("Segoe UI", 23, "bold")).pack(anchor="w")
+        tk.Label(header, text="Análisis lingüístico y reflexión sobre bienestar emocional",
+                 bg="#17365d", fg="#dbeafe", font=("Segoe UI", 10)).pack(anchor="w", pady=(3, 0))
+
+        notice = tk.Label(
+            self.root,
+            text="Herramienta educativa, no diagnostica ni sustituye una evaluación profesional. "
+                 "Evita escribir nombres, teléfonos, direcciones u otros datos personales. "
+                 "Los registros del historial se guardan localmente en este equipo.",
+            bg="#fff7df", fg="#654d12", justify="left", wraplength=950,
+            padx=14, pady=10, font=("Segoe UI", 9)
+        )
+        notice.pack(fill="x", padx=18, pady=12)
+
+        content = tk.Frame(self.root, bg="#eef3f8", padx=18)
+        content.pack(fill="both", expand=True)
+        tk.Label(content, text="ANÁLISIS DE TEXTO", bg="#eef3f8", fg="#17365d",
+                 font=("Segoe UI", 13, "bold")).pack(anchor="w")
+        tk.Label(content, text="Describe una situación y cómo te hizo sentir. También puedes usar un ejemplo ficticio.",
+                 bg="#eef3f8", fg="#496078", font=("Segoe UI", 9)).pack(anchor="w", pady=(2, 8))
+
+        input_frame = tk.Frame(content, bg="white", padx=10, pady=10,
+                               highlightthickness=1, highlightbackground="#cbd5e1")
+        input_frame.pack(fill="x")
+        self.input = tk.Text(input_frame, height=6, wrap="word", font=("Segoe UI", 11),
+                             relief="flat", undo=True, maxundo=30)
+        self.input.pack(fill="x")
+        self.input.bind("<KeyRelease>", self.update_counter)
+        self.counter = tk.Label(input_frame, text="0 / 5000", bg="white", fg="#64748b",
+                                font=("Segoe UI", 9))
+        self.counter.pack(anchor="e", pady=(4, 0))
+
+        actions = tk.Frame(content, bg="#eef3f8")
+        actions.pack(fill="x", pady=10)
+        ttk.Button(actions, text="🔎 Analizar texto", style="Primary.TButton",
+                   command=self.run_analysis).pack(side="left")
+        ttk.Button(actions, text="Limpiar", command=self.clear).pack(side="left", padx=7)
+        ttk.Button(actions, text="Historial local", command=self.show_history).pack(side="right")
+        ttk.Button(actions, text="Borrar historial", command=self.delete_history).pack(side="right", padx=7)
+        ttk.Button(actions, text="Cambiar contraseña", command=self.change_password).pack(side="right")
+
+        result_frame = ttk.LabelFrame(content, text="RESULTADO", style="Card.TLabelframe")
+        result_frame.pack(fill="both", expand=True, pady=(4, 8))
+        self.result = tk.Text(result_frame, wrap="word", height=14, font=("Segoe UI", 10),
+                              relief="flat", bg="white", padx=8, pady=8, state="disabled")
+        self.result.pack(fill="both", expand=True)
+        self.result.tag_configure("heading", font=("Segoe UI", 11, "bold"), foreground="#17365d", spacing1=8)
+        self.result.tag_configure("warning", foreground="#9b1c1c", font=("Segoe UI", 10, "bold"))
+        self.result.tag_configure("normal", foreground="#243447")
+
+        footer = tk.Label(self.root, text=f"Versión {VERSION} · Procesamiento local · Sin conexión a servidores",
+                          bg="#eef3f8", fg="#64748b", font=("Segoe UI", 8))
+        footer.pack(pady=(0, 8))
+
+    def update_counter(self, _event=None):
+        count = len(self.input.get("1.0", "end-1c"))
+        self.counter.config(text=f"{count} / {MAX_TEXT}")
+        if count > MAX_TEXT:
+            self.input.delete(f"1.0+{MAX_TEXT}c", "end")
+
+    def write_result(self, sections):
+        self.result.config(state="normal")
+        self.result.delete("1.0", "end")
+        for heading, lines, tag in sections:
+            self.result.insert("end", heading + "\n", "heading")
+            for line in lines:
+                self.result.insert("end", "• " + line + "\n", tag)
+            self.result.insert("end", "\n")
+        self.result.config(state="disabled")
+
+    def run_analysis(self):
+        text = self.input.get("1.0", "end-1c").strip()
+        if not text:
+            messagebox.showinfo("Falta texto", "Escribe una descripción antes de analizar.")
+            return
+        if len(text) > MAX_TEXT:
+            messagebox.showwarning("Texto demasiado largo", f"El límite es de {MAX_TEXT} caracteres.")
+            return
+        result = analyze(text)
+        category = result["category"]
+        synthesis = {
+            "BIENESTAR": "El texto contiene expresiones compatibles con una experiencia positiva.",
+            "MALESTAR": "El texto contiene señales lingüísticas que pueden estar relacionadas con malestar emocional o una situación difícil.",
+            "NEUTRAL": "Con el texto proporcionado no se identifican señales suficientes para orientar una interpretación emocional.",
+        }[category]
+        sections = [
+            ("SÍNTESIS INTERPRETATIVA", [synthesis], "normal"),
+            ("CATEGORÍA PRINCIPAL", [category], "warning" if category == "MALESTAR" else "normal"),
+            ("RECOMENDACIONES", result["recommendations"], "normal"),
+        ]
+        if result["signals"]:
+            sections.append(("SEÑALES IDENTIFICADAS", result["signals"], "normal"))
+        sections.append(("ALCANCE", [
+            "El resultado se basa en coincidencias lingüísticas y reglas sencillas; puede equivocarse y no constituye un diagnóstico.",
+            "Una misma palabra puede tener distintos significados según el contexto, la negación y la forma de expresarse.",
+        ], "normal"))
+        if result["urgent"]:
+            sections.append(("ATENCIÓN PRIORITARIA", [
+                "La señal detectada requiere apoyo humano inmediato si refleja una situación real.",
+                "Este programa no supervisa emergencias ni puede contactar servicios de ayuda por sí mismo.",
+            ], "warning"))
+        self.write_result(sections)
+        self.data.setdefault("history", []).insert(0, {
+            "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "text": text,
+            "category": category,
+        })
+        self.data["history"] = self.data["history"][:100]
+        self.save_data()
+
+    def clear(self):
+        self.input.delete("1.0", "end")
+        self.counter.config(text="0 / 5000")
+        self.write_result([])
+
+    def ask_password(self, title: str) -> bool:
+        password = simpledialog.askstring(title, "Escribe la contraseña:", show="*", parent=self.root)
+        if password is None:
+            return False
+        if not self.verify_password(password):
+            messagebox.showerror("Contraseña incorrecta", "La contraseña no coincide.")
+            return False
+        return True
+
+    def show_history(self):
+        if not self.ask_password("Proteger historial"):
+            return
+        window = tk.Toplevel(self.root)
+        window.title("Historial local")
+        window.geometry("800x520")
+        window.transient(self.root)
+        tk.Label(window, text="HISTORIAL DE ANÁLISIS", font=("Segoe UI", 13, "bold"),
+                 fg="#17365d").pack(anchor="w", padx=14, pady=12)
+        listing = tk.Listbox(window, font=("Segoe UI", 10), activestyle="dotbox")
+        listing.pack(fill="both", expand=True, padx=14, pady=(0, 10))
+        history = self.data.get("history", [])
+        for item in history:
+            preview = item.get("text", "").replace("\n", " ")[:85]
+            listing.insert("end", f'{item.get("date", "")} | {item.get("category", "")} | {preview}')
+        if not history:
+            listing.insert("end", "Todavía no hay análisis guardados.")
+        tk.Label(window, text="El historial se almacena en alerta_mente_datos.json junto a este programa.",
+                 fg="#64748b").pack(anchor="w", padx=14, pady=(0, 12))
+
+    def delete_history(self):
+        if not self.ask_password("Borrar historial"):
+            return
+        if messagebox.askyesno("Confirmar", "¿Quieres borrar todos los registros del historial local?"):
+            self.data["history"] = []
+            self.save_data()
+            messagebox.showinfo("Historial borrado", "Se borraron los registros guardados.")
+
+    def change_password(self):
+        if not self.ask_password("Cambiar contraseña"):
+            return
+        new_password = simpledialog.askstring("Nueva contraseña", "Escribe una contraseña nueva (mínimo 8 caracteres):",
+                                              show="*", parent=self.root)
+        if new_password is None:
+            return
+        if len(new_password) < 8:
+            messagebox.showerror("Contraseña no válida", "Debe tener al menos 8 caracteres.")
+            return
+        confirm = simpledialog.askstring("Confirmar contraseña", "Vuelve a escribir la contraseña:",
+                                         show="*", parent=self.root)
+        if confirm != new_password:
+            messagebox.showerror("No coincide", "Las contraseñas no coinciden.")
+            return
+        salt = secrets.token_hex(16)
+        self.data["password_salt"] = salt
+        self.data["password_hash"] = self.hash_password(new_password, salt)
+        self.save_data()
+        messagebox.showinfo("Contraseña cambiada", "La contraseña se actualizó en este equipo.")
+
+
+def main():
+    root = tk.Tk()
+    AlertaMenteApp(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
