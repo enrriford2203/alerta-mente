@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -380,9 +380,11 @@ class AlertaMenteApp:
             ("ALCANCE Y APOYO", [
                 "El programa identifica patrones de palabras y frases mediante reglas sencillas; no comprende toda la situación ni realiza diagnósticos.",
                 "No debe utilizarse para vigilar, etiquetar o tomar decisiones sobre otras personas. Si algo te preocupa, busca apoyo de una persona adulta de confianza.",
-                "En México puedes comunicarte con Línea de la Vida al 800 911 2000 para recibir orientación y apoyo emocional.",
-                "Si hay una emergencia o peligro inmediato, llama al 911 o pide ayuda a una persona adulta de confianza.",
             ], "normal"),
+            ("LÍNEA DE LA VIDA", [
+                "En México: 800 911 2000. Servicio de orientación y apoyo emocional.",
+                "Si hay una emergencia o peligro inmediato, llama al 911 o pide ayuda a una persona adulta de confianza.",
+            ], "warning"),
             ("SÍNTESIS INTERPRETATIVA", [synthesis], "normal"),
             ("INDICADORES DE ÁNIMO", mood or ["Sin coincidencias claras."], "normal"),
             ("INDICADORES DE ANSIEDAD", anxiety or ["Sin coincidencias claras."], "normal"),
