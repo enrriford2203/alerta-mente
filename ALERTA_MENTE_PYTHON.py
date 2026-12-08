@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.1.4"
+VERSION = "2.1.5"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -128,6 +128,7 @@ ANGER = [
     "me hicieron enojar", "me hizo enojar", "me frustra", "me frustra no poder",
     "me frustra que", "me da coraje", "me molesta que", "estoy harto", "estoy harta",
     "me siento frustrado", "me siento frustrada", "siento frustracion",
+    "siento enojo", "siento enfado", "enojo cuando", "me enojo cuando",
 ]
 EDUCATION_CONTEXT = [
     "mis alumnos", "mis estudiantes", "los alumnos", "los estudiantes",
@@ -154,10 +155,10 @@ def analyze(text: str) -> dict:
     education_hits = find_matches(text, EDUCATION_CONTEXT)
 
     emotion_groups = {
-        "tristeza": ["estoy triste", "me siento triste", "me siento desanimado", "me siento desanimada", "estoy llorando"],
-        "miedo o inseguridad": ["tengo miedo", "estoy asustado", "estoy asustada", "me siento inseguro", "me siento insegura", "tengo miedo de reprobar", "temo reprobar"],
+        "tristeza": ["estoy triste", "me siento triste", "me siento desanimado", "me siento desanimada", "estoy llorando", "siento tristeza", "siento mucha tristeza", "me da tristeza", "me pone triste", "tristeza cuando algo sale mal"],
+        "miedo o inseguridad": ["tengo miedo", "estoy asustado", "estoy asustada", "me siento inseguro", "me siento insegura", "tengo miedo de reprobar", "temo reprobar", "siento miedo", "siento miedo cuando", "miedo cuando me preocupa", "me da miedo"],
         "preocupación": ["estoy preocupado", "estoy preocupada", "me preocupa reprobar", "estoy preocupado por reprobar", "estoy preocupada por reprobar", "me angustia reprobar"],
-        "enojo o frustración": ANGER,
+        "enojo o frustración": ANGER + ["siento enojo", "enojo cuando", "me enojo cuando", "me molesta cuando", "siento enfado"],
         "soledad": LONELY,
         "agotamiento": ["estoy agotado", "estoy agotada", "no tengo energia", "me siento sin fuerzas", "estoy cansado", "estoy cansada"],
         "alegría o tranquilidad": ["estoy feliz", "me siento feliz", "estoy contento", "estoy contenta", "me siento tranquilo", "me siento tranquila", "me siento en paz"],
@@ -266,6 +267,15 @@ def analyze(text: str) -> dict:
         # Las recomendaciones se generan por señales del texto, no por la categoría.
         if positive_hits:
             add("Identifica qué ocurrió y qué contribuyó a que te sintieras bien; conserva aquello que puedas repetir.")
+        if "tristeza" in emotions and ("miedo o inseguridad" in emotions or "enojo o frustración" in emotions):
+            add("Parece que reconoces varias emociones distintas. En lugar de juzgarlas como buenas o malas, intenta nombrar qué ocurrió antes de cada una y qué necesitabas en ese momento.")
+            add("Cuando una emoción sea intensa, haz una pausa antes de responder. Después puedes explicar lo que sientes usando frases como: «me sentí ___ cuando ocurrió ___ y necesito ___», sin culpar ni lastimar a nadie.")
+        if "enojo o frustración" in emotions:
+            add("Si algo te parece injusto, identifica el hecho concreto y qué cambio pedirías. Explica tu punto cuando estés más tranquilo y escucha también la otra versión.")
+        if "miedo o inseguridad" in emotions:
+            add("Cuando algo te preocupe, distingue si hay algo que puedas resolver ahora o si necesitas más información. Si no depende de ti todavía, acuerda cuándo volverás a revisarlo.")
+        if "tristeza" in emotions and positive_hits:
+            add("Reconoce también qué personas, lugares o actividades te hacen sentir acompañado y seguro; pueden ser recursos a los que recurras cuando tengas un día difícil.")
         if "tristeza" in emotions:
             add("Elige una actividad sencilla para hoy, como escuchar música, dibujar o pasar un rato en un espacio común. No tienes que forzarte a cambiar de ánimo inmediatamente.")
         if "miedo o inseguridad" in emotions:
