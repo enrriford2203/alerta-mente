@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.1.1"
+VERSION = "2.1.2"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -209,17 +209,27 @@ def analyze(text: str) -> dict:
         if depression_hits:
             add("La mención de depresión merece atención, pero este programa no puede diagnosticarla. Si describe tu situación, habla con una persona adulta de confianza y solicita orientación profesional.")
         if anxiety_hits:
-            add("Si la preocupación aumenta, haz una pausa, apoya los pies en el suelo y respira lentamente. Después identifica una sola cosa concreta que puedas atender. Si se repite o interfiere con tu vida, pide apoyo.")
+            add("Escribe qué es exactamente lo que te preocupa y sepáralo en dos columnas: lo que sabes que está ocurriendo y lo que temes que pueda ocurrir. Elige una acción pequeña que sí esté bajo tu control.")
+            add("Si la preocupación no te deja concentrarte o se mantiene varios días, cuéntaselo a una persona adulta de confianza y pídele ayuda para decidir el siguiente paso.")
         if relationship_hits:
-            add("Si estás pasando por una ruptura o conflicto, date tiempo para procesarlo. Puede ayudar escribir qué necesitas hoy y hablar con alguien de confianza que te escuche sin juzgar.")
+            add("Por ahora, evita presionarte para resolver toda la situación o enviar mensajes mientras estés muy alterado. Date un momento y piensa qué necesitas: aclarar algo, poner un límite o simplemente tomar distancia.")
+            add("Si necesitas hablar con tu expareja, prepara antes una idea concreta de lo que quieres comunicar y busca hacerlo en un momento tranquilo y seguro. No tienes que hacerlo si no te sientes preparado.")
         if find_matches(text, FALL):
-            add("Si la caída ocurrió realmente y tienes dolor intenso, mareo, dificultad para moverte o te golpeaste la cabeza, avisa a una persona adulta y solicita valoración médica.")
+            add("Si la caída ocurrió realmente, avisa a una persona adulta. Si te golpeaste la cabeza, tienes dolor fuerte, mareo, vómitos o dificultad para moverte, busca atención médica cuanto antes.")
         if find_matches(text, SCHOOL):
-            add("Si la escuela te está sobrepasando, separa las tareas en pasos pequeños y pide a un docente que te ayude a aclarar lo que no entiendes.")
+            if has_any(text, ["reprobar", "reprobar mis materias", "perder mis materias", "me preocupa reprobar", "temo reprobar"]):
+                add("Haz una lista de las materias que te preocupan y anota qué trabajo, examen o tema te falta en cada una. Así podrás distinguir qué es urgente y qué todavía puedes recuperar.")
+                add("Elige una sola materia para empezar hoy: dedica 20–25 minutos a un tema concreto y después revisa qué entendiste. No intentes estudiar todas las materias al mismo tiempo.")
+                add("Pregunta al docente qué actividades cuentan para mejorar tu situación y qué tema conviene repasar primero. Si no sabes cómo acercarte, pide a un familiar o tutor que te ayude a preparar la pregunta.")
+            else:
+                add("Anota las tareas pendientes con su fecha de entrega y marca solo las dos más urgentes. Empieza por una actividad pequeña y concreta, no por intentar resolver todo a la vez.")
+                add("Si no entiendes un tema, señala la duda exacta y consúltala con tu docente o un compañero que pueda explicártela. Pedir una explicación específica suele ser más útil que solo decir que no entiendes nada.")
         if find_matches(text, SLEEP):
-            add("Si dormir se ha vuelto difícil, intenta una rutina tranquila y constante antes de acostarte. Si continúa, coméntalo con una persona adulta de confianza.")
+            add("Durante unos días intenta mantener una hora parecida para acostarte y levantarte. Antes de dormir, deja preparada la mochila o las tareas del día siguiente para reducir pendientes en la cabeza.")
+            add("Si los problemas para dormir continúan o afectan tus actividades, coméntalo con una persona adulta de confianza para buscar orientación.")
         if find_matches(text, LONELY):
-            add("Si te sientes aislado, piensa en una persona segura con quien puedas tener un contacto breve. No necesitas resolver todo de golpe.")
+            add("Piensa en una persona concreta con quien te sientas relativamente cómodo y prueba iniciar contacto con algo sencillo, como preguntarle cómo está o proponer una actividad breve.")
+            add("Si te están excluyendo o esto ocurre repetidamente, anota ejemplos concretos y coméntalos con una persona adulta de confianza; no tienes que manejarlo sin apoyo.")
         if find_matches(text, BULLYING):
             add("Si hay acoso o amenazas, cuéntaselo a una persona adulta de confianza y solicita apoyo en la escuela.")
         if find_matches(text, FAMILY):
@@ -227,7 +237,8 @@ def analyze(text: str) -> dict:
         if find_matches(text, ANGER):
             add("Si estás muy enojado, espera a estar más tranquilo antes de abordar una conversación difícil. Luego intenta explicar qué ocurrió y qué necesitas.")
         if stress_hits:
-            add("Anota lo que te preocupa y distingue qué necesita atención hoy de lo que puede esperar. Empieza con un paso pequeño y permite pausas.")
+            add("Haz una lista breve de pendientes y marca cuál tiene una consecuencia más próxima. Trabaja primero en esa tarea durante un periodo corto y deja lo demás para después.")
+            add("Si hay demasiadas responsabilidades, habla con quien corresponda para explicar qué puedes terminar y qué plazo o ayuda necesitas; no prometas hacer todo de inmediato.")
         if category == "BIENESTAR":
             add("Identifica qué contribuyó a esta experiencia positiva y qué parte te gustaría repetir o conservar.")
         if category == "NEUTRAL":
