@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.0.2"
+VERSION = "2.1.0"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -121,6 +121,7 @@ FALL = ["me cai de las escaleras", "me cai", "me he caido", "me golpee", "me res
 
 
 def analyze(text: str) -> dict:
+    """Analisis orientativo: distingue emociones, situaciones y posibles negaciones."""
     n = normalize(text)
     positive_hits = find_matches(text, POSITIVE)
     negative_hits = find_matches(text, NEGATIVE)
@@ -129,9 +130,30 @@ def analyze(text: str) -> dict:
     urgent_hits = find_matches(text, URGENT)
     stress_hits = find_matches(text, STRESS)
     relationship_hits = find_matches(text, RELATIONSHIP)
-    # Explicit mental-health terms and strong negative phrases take precedence over positive vocabulary.
-    strong_negative = bool(depression_hits or anxiety_hits or negative_hits)
-    if urgent_hits or strong_negative or stress_hits or relationship_hits:
+
+    emotion_groups = {
+        "tristeza": ["estoy triste", "me siento triste", "me siento desanimado", "me siento desanimada", "estoy llorando"],
+        "miedo o inseguridad": ["tengo miedo", "estoy asustado", "estoy asustada", "me siento inseguro", "me siento insegura"],
+        "enojo o frustración": ANGER,
+        "soledad": LONELY,
+        "agotamiento": ["estoy agotado", "estoy agotada", "no tengo energia", "me siento sin fuerzas", "estoy cansado", "estoy cansada"],
+        "alegría o tranquilidad": ["estoy feliz", "me siento feliz", "estoy contento", "estoy contenta", "me siento tranquilo", "me siento tranquila", "me siento en paz"],
+    }
+    emotions = [label for label, phrases in emotion_groups.items() if find_matches(text, phrases)]
+
+    situation_groups = [
+        ("ruptura o conflicto de pareja", RELATIONSHIP),
+        ("dificultad escolar", SCHOOL),
+        ("problema familiar", FAMILY),
+        ("acoso o intimidación", BULLYING),
+        ("dificultad para dormir", SLEEP),
+        ("caída o posible lesión", FALL),
+    ]
+    situations = [label for label, phrases in situation_groups if find_matches(text, phrases)]
+
+    explicit_distress = bool(negative_hits or depression_hits or anxiety_hits or stress_hits or urgent_hits)
+    mixed_emotions = bool(positive_hits and explicit_distress)
+    if urgent_hits or explicit_distress:
         category = "MALESTAR"
     elif positive_hits:
         category = "BIENESTAR"
@@ -140,27 +162,29 @@ def analyze(text: str) -> dict:
 
     signals = []
     if depression_hits:
-        signals.append("expresiones relacionadas con tristeza profunda o depresión")
+        signals.append("mención de depresión o tristeza profunda (no equivale a un diagnóstico)")
     if anxiety_hits:
-        signals.append("expresiones relacionadas con ansiedad o preocupación")
+        signals.append("expresiones de ansiedad o preocupación")
     if stress_hits:
         signals.append("señales de estrés o sobrecarga")
-    if relationship_hits:
-        signals.append("un conflicto o cambio en una relación")
-    if find_matches(text, LONELY):
-        signals.append("sensación de soledad o aislamiento")
-    if find_matches(text, BULLYING):
-        signals.append("posible acoso o intimidación")
-    if find_matches(text, FAMILY):
-        signals.append("tensión o dificultades familiares")
-    if find_matches(text, ANGER):
-        signals.append("enojo o frustración")
-    if find_matches(text, SLEEP):
-        signals.append("dificultades de sueño")
-    if find_matches(text, SCHOOL):
-        signals.append("dificultades escolares")
-    if find_matches(text, FALL):
-        signals.append("mención de una caída o golpe")
+    signals.extend("contexto: " + item for item in situations)
+    signals.extend("emoción expresada: " + item for item in emotions)
+
+    if mixed_emotions:
+        empathetic_reading = "El texto combina señales de malestar con alguna expresión positiva. Puede haber emociones mezcladas; una parte del relato no invalida la otra."
+    elif explicit_distress and situations and emotions:
+        empathetic_reading = ("Mencionas " + ", ".join(situations[:2]) + " y expresas " + ", ".join(emotions[:3]) +
+                              ". Parece que esa situación está teniendo un impacto emocional. No puedo saber exactamente cómo lo estás viviendo, pero merece ser escuchado.")
+    elif explicit_distress and emotions:
+        empathetic_reading = ("Expresas " + ", ".join(emotions[:3]) +
+                              ". Parece que algo puede estar pesando en este momento. No necesitas encontrar una explicación perfecta para pedir apoyo.")
+    elif situations:
+        empathetic_reading = ("El texto menciona " + ", ".join(situations[:3]) +
+                              ", pero no explica con claridad cómo te hizo sentir. No conviene asumirlo; sería útil conocer qué emoción te provocó y cuánto te afecta.")
+    elif positive_hits:
+        empathetic_reading = "El texto expresa una experiencia positiva. Puede ser útil reconocer qué ocurrió y qué te ayudó a sentirte así."
+    else:
+        empathetic_reading = "Con este texto todavía no es posible entender bien cómo te sientes. Podrías contar qué pasó, qué sentiste y qué es lo que más te preocupa."
 
     recommendations = []
     def add(item):
@@ -168,47 +192,44 @@ def analyze(text: str) -> dict:
             recommendations.append(item)
 
     if urgent_hits:
-        add("Este texto contiene una expresión que merece atención inmediata. Si describe algo que te está pasando, busca ahora a una persona adulta de confianza y dile claramente que necesitas apoyo y compañía.")
-        add("Si existe peligro inmediato, llama al servicio de emergencias de tu país (911 en México) o pide a una persona cercana que lo haga.")
-        add("No te quedes a solas con esta preocupación: acude con un familiar de confianza, orientador escolar o profesional de salud.")
+        add("Si esta frase describe algo que te está pasando, busca ahora a una persona adulta de confianza y explícale que necesitas ayuda y compañía.")
+        add("Si hay peligro inmediato, llama al 911 en México o pide a una persona cercana que lo haga.")
     else:
-        if depression_hits or any(x in n for x in ["depresion", "deprimido", "deprimida"]):
-            add("La mención de depresión es importante, pero este programa no puede diagnosticarla. Si describe tu situación, cuéntaselo a una persona adulta de confianza y solicita apoyo de un profesional de salud.")
+        if depression_hits:
+            add("La mención de depresión merece atención, pero este programa no puede diagnosticarla. Si describe tu situación, habla con una persona adulta de confianza y solicita orientación profesional.")
         if anxiety_hits:
-            add("Cuando notes que la preocupación aumenta, haz una pausa en un lugar tranquilo y nombra cinco cosas que ves, cuatro que sientes y tres que escuchas. Si se repite o interfiere con tu día, pide apoyo.")
+            add("Si la preocupación aumenta, haz una pausa, apoya los pies en el suelo y respira lentamente. Después identifica una sola cosa concreta que puedas atender. Si se repite o interfiere con tu vida, pide apoyo.")
         if relationship_hits:
-            add("Después de un conflicto o ruptura, date tiempo antes de tomar decisiones importantes. Escribe qué necesitas ahora mismo y conserva tus rutinas básicas de descanso, comida y actividades.")
+            add("Si estás pasando por una ruptura o conflicto, date tiempo para procesarlo. Puede ayudar escribir qué necesitas hoy y hablar con alguien de confianza que te escuche sin juzgar.")
         if find_matches(text, FALL):
             add("Si la caída ocurrió realmente y tienes dolor intenso, mareo, dificultad para moverte o te golpeaste la cabeza, avisa a una persona adulta y solicita valoración médica.")
         if find_matches(text, SCHOOL):
-            add("Para las tareas, anota lo pendiente, elige una sola actividad y divídela en pasos pequeños de 10 a 15 minutos. Pide aclaraciones sobre lo que no entiendas.")
+            add("Si la escuela te está sobrepasando, separa las tareas en pasos pequeños y pide a un docente que te ayude a aclarar lo que no entiendes.")
         if find_matches(text, SLEEP):
-            add("Intenta mantener horarios regulares y reservar un rato tranquilo antes de dormir. Si las dificultades continúan, coméntalo con una persona adulta de confianza.")
+            add("Si dormir se ha vuelto difícil, intenta una rutina tranquila y constante antes de acostarte. Si continúa, coméntalo con una persona adulta de confianza.")
         if find_matches(text, LONELY):
-            add("Busca una actividad que te interese —deporte, dibujo, lectura, música o un club escolar— y participa poco a poco, sin exigirte hacer amistades de inmediato.")
+            add("Si te sientes aislado, piensa en una persona segura con quien puedas tener un contacto breve. No necesitas resolver todo de golpe.")
         if find_matches(text, BULLYING):
-            add("Si hay burlas, acoso o amenazas, cuéntaselo a una persona adulta de confianza y solicita apoyo en la escuela. No tienes que resolverlo sin ayuda.")
+            add("Si hay acoso o amenazas, cuéntaselo a una persona adulta de confianza y solicita apoyo en la escuela.")
         if find_matches(text, FAMILY):
-            add("Los conflictos de otras personas no son responsabilidad tuya. Busca apoyo de una persona adulta de confianza que esté fuera del conflicto y prioriza tu seguridad.")
+            add("Si hay tensión familiar, busca a una persona adulta segura que no esté involucrada en el conflicto.")
         if find_matches(text, ANGER):
-            add("Si estás muy enojado, aplaza la conversación difícil, toma un descanso breve y después explica qué ocurrió y qué necesitas sin insultos ni amenazas.")
-        if find_matches(text, STRESS):
-            add("Anota lo que te preocupa, separa lo urgente de lo que puede esperar y empieza con una sola acción pequeña. Incluye pausas entre actividades.")
+            add("Si estás muy enojado, espera a estar más tranquilo antes de abordar una conversación difícil. Luego intenta explicar qué ocurrió y qué necesitas.")
+        if stress_hits:
+            add("Anota lo que te preocupa y distingue qué necesita atención hoy de lo que puede esperar. Empieza con un paso pequeño y permite pausas.")
         if category == "BIENESTAR":
-            add("Reconoce qué contribuyó a que te sintieras bien y qué puedes repetir para cuidar ese bienestar.")
-        if category == "MALESTAR" and not recommendations:
-            add("Identifica qué situación está pesando más y elige un primer paso manejable. Si el malestar persiste o afecta tus actividades, busca apoyo de una persona adulta de confianza.")
+            add("Identifica qué contribuyó a esta experiencia positiva y qué parte te gustaría repetir o conservar.")
         if category == "NEUTRAL":
-            add("El texto no contiene suficientes señales claras para interpretar el estado emocional. Puedes describir con más detalle cómo te sentiste y qué impacto tuvo la situación.")
-    return {
-        "category": category,
-        "signals": signals,
-        "recommendations": recommendations[:6],
-        "urgent": bool(urgent_hits),
-        "positive_hits": positive_hits,
-        "negative_hits": negative_hits,
-    }
+            add("Para entender mejor la situación, describe qué ocurrió, cómo te sentiste y si esa emoción ha sido pasajera o se ha mantenido.")
+        if category == "MALESTAR" and not recommendations:
+            add("Piensa en cuál es la parte más difícil ahora mismo y qué apoyo concreto te ayudaría. Si el malestar persiste, habla con una persona adulta de confianza.")
 
+    return {
+        "category": category, "signals": signals, "recommendations": recommendations[:6],
+        "urgent": bool(urgent_hits), "positive_hits": positive_hits, "negative_hits": negative_hits,
+        "emotions": emotions, "situations": situations, "empathetic_reading": empathetic_reading,
+        "mixed_emotions": mixed_emotions,
+    }
 
 class AlertaMenteApp:
     def __init__(self, root: tk.Tk):
@@ -352,11 +373,7 @@ class AlertaMenteApp:
 
         result = analyze(text)
         category = result["category"]
-        synthesis = {
-            "BIENESTAR": "El texto contiene expresiones compatibles con una experiencia positiva.",
-            "MALESTAR": "El texto contiene señales lingüísticas que pueden estar relacionadas con malestar emocional o una situación difícil.",
-            "NEUTRAL": "Con el texto proporcionado no se identifican señales suficientes para orientar una interpretación emocional.",
-        }[category]
+        synthesis = result["empathetic_reading"]
 
         mood = result["positive_hits"] + result["negative_hits"] + find_matches(text, DEPRESSION)
         anxiety = find_matches(text, ANXIETY)
@@ -386,6 +403,8 @@ class AlertaMenteApp:
                 "Si hay una emergencia o peligro inmediato, llama al 911 o pide ayuda a una persona adulta de confianza.",
             ], "warning"),
             ("SÍNTESIS INTERPRETATIVA", [synthesis], "normal"),
+            ("EMOCIONES IDENTIFICADAS", result["emotions"] or ["No se identifica una emoción explícita con suficiente claridad."], "normal"),
+            ("SITUACIONES MENCIONADAS", result["situations"] or ["No se identifica una situación específica."], "normal"),
             ("INDICADORES DE ÁNIMO", mood or ["Sin coincidencias claras."], "normal"),
             ("INDICADORES DE ANSIEDAD", anxiety or ["Sin coincidencias claras."], "normal"),
             ("SEÑALES CONTEXTUALES", contextual or ["Sin coincidencias claras."], "normal"),
