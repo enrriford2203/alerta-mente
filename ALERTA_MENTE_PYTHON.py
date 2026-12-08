@@ -349,6 +349,7 @@ class AlertaMenteApp:
         if len(text) > MAX_TEXT:
             messagebox.showwarning("Texto demasiado largo", f"El límite es de {MAX_TEXT} caracteres.")
             return
+
         result = analyze(text)
         category = result["category"]
         synthesis = {
@@ -356,22 +357,50 @@ class AlertaMenteApp:
             "MALESTAR": "El texto contiene señales lingüísticas que pueden estar relacionadas con malestar emocional o una situación difícil.",
             "NEUTRAL": "Con el texto proporcionado no se identifican señales suficientes para orientar una interpretación emocional.",
         }[category]
+
+        mood = result["positive_hits"] + result["negative_hits"] + find_matches(text, DEPRESSION)
+        anxiety = find_matches(text, ANXIETY)
+        priority = find_matches(text, URGENT)
+        contextual = result["signals"]
+        personal_context = []
+        for label, phrases in (
+            ("Relaciones personales", RELATIONSHIP), ("Escuela", SCHOOL),
+            ("Familia", FAMILY), ("Sueño", SLEEP), ("Acoso o intimidación", BULLYING),
+            ("Soledad", LONELY), ("Situaciones de caída o golpe", FALL),
+        ):
+            if find_matches(text, phrases):
+                personal_context.append(label)
+
+        # Se conserva el orden de apartados de la versión web. Los modelos
+        # estadísticos se indican como no disponibles: esta edición nativa
+        # usa reglas lingüísticas y no debe inventar predicciones.
         sections = [
-            ("SÍNTESIS INTERPRETATIVA", [synthesis], "normal"),
             ("CATEGORÍA PRINCIPAL", [category], "warning" if category == "MALESTAR" else "normal"),
             ("RECOMENDACIONES", result["recommendations"], "normal"),
+            ("ALCANCE Y APOYO", [
+                "El programa identifica patrones de palabras y frases mediante reglas sencillas; no comprende toda la situación ni realiza diagnósticos.",
+                "No debe utilizarse para vigilar, etiquetar o tomar decisiones sobre otras personas. Si algo te preocupa, busca apoyo de una persona adulta de confianza.",
+            ], "normal"),
+            ("SÍNTESIS INTERPRETATIVA", [synthesis], "normal"),
+            ("INDICADORES DE ÁNIMO", mood or ["Sin coincidencias claras."], "normal"),
+            ("INDICADORES DE ANSIEDAD", anxiety or ["Sin coincidencias claras."], "normal"),
+            ("SEÑALES CONTEXTUALES", contextual or ["Sin coincidencias claras."], "normal"),
+            ("SEÑALES PRIORITARIAS", priority or ["No se detectaron expresiones prioritarias."],
+             "warning" if priority else "normal"),
+            ("CONTEXTO PERSONAL", personal_context or ["No se identificó un contexto específico."], "normal"),
+            ("REGRESIÓN LOGÍSTICA", [
+                "No disponible en esta versión nativa de Python; la clasificación se realiza mediante reglas lingüísticas."
+            ], "normal"),
+            ("TÉRMINOS CON MAYOR APORTE · REGRESIÓN LOGÍSTICA", [
+                "No disponible: no se ha integrado ni entrenado ese modelo en esta versión."
+            ], "normal"),
+            ("NAIVE BAYES", [
+                "No disponible en esta versión nativa de Python; no se genera una predicción estadística ficticia."
+            ], "normal"),
+            ("TÉRMINOS CON MAYOR APORTE · NAIVE BAYES", [
+                "No disponible: no se ha integrado ni entrenado ese modelo en esta versión."
+            ], "normal"),
         ]
-        if result["signals"]:
-            sections.append(("SEÑALES IDENTIFICADAS", result["signals"], "normal"))
-        sections.append(("ALCANCE", [
-            "El resultado se basa en coincidencias lingüísticas y reglas sencillas; puede equivocarse y no constituye un diagnóstico.",
-            "Una misma palabra puede tener distintos significados según el contexto, la negación y la forma de expresarse.",
-        ], "normal"))
-        if result["urgent"]:
-            sections.append(("ATENCIÓN PRIORITARIA", [
-                "La señal detectada requiere apoyo humano inmediato si refleja una situación real.",
-                "Este programa no supervisa emergencias ni puede contactar servicios de ayuda por sí mismo.",
-            ], "warning"))
         self.write_result(sections)
         self.data.setdefault("history", []).insert(0, {
             "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
