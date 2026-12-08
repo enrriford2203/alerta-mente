@@ -48,10 +48,19 @@ def find_matches(text: str, phrases) -> list[str]:
     found = []
     for phrase in phrases:
         p = normalize(phrase)
-        if p and re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", normalized):
-            found.append(phrase)
+        if not p:
+            continue
+        match = re.search(r"(?<!\\w)" + re.escape(p) + r"(?!\\w)", normalized)
+        if not match:
+            continue
+        # No contar una señal si esta claramente negada antes de la frase.
+        preceding = normalized[:match.start()].split()[-4:]
+        if p.split()[0] not in {"no", "nunca", "jamas"} and any(
+            word in {"no", "nunca", "jamas"} for word in preceding
+        ):
+            continue
+        found.append(phrase)
     return found
-
 
 POSITIVE = [
     "me siento bien", "me siento muy bien", "estoy feliz", "me siento feliz",
@@ -70,7 +79,7 @@ NEGATIVE = [
     "me siento solo", "me siento sola", "me siento vacio", "me siento vacia",
     "no puedo mas", "estoy desesperado", "estoy desesperada", "me siento destrozado",
     "me siento destrozada", "ando que me lleva la chingada", "me siento de la verga",
-    "me siento de poca madre", "estoy agotado", "estoy agotada", "no tengo ganas de nada",
+    "estoy agotado", "estoy agotada", "no tengo ganas de nada",
     "nada me interesa", "no disfruto nada", "me siento sobrepasado", "me siento sobrepasada",
     "me siento rechazado", "me siento rechazada", "me siento culpable",
 ]
