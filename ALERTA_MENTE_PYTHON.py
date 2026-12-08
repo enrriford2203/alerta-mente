@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.1.6"
+VERSION = "2.1.7"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -226,7 +226,12 @@ def analyze(text: str) -> dict:
         if item not in recommendations:
             recommendations.append(item)
 
-    if urgent_hits:
+    balanced_normalized = bool(positive_hits and normalization_context and not strong_distress and not urgent_hits)
+    if balanced_normalized:
+        add("Reconocer alegría, amor, tranquilidad, tristeza, miedo o enojo como emociones humanas normales no significa por sí solo que exista un problema. Puedes observar qué situaciones despiertan cada emoción sin juzgarte.")
+        add("Si quieres expresar una emoción difícil, describe qué ocurrió y cómo te sentiste con palabras respetuosas. También puedes mantener las actividades y relaciones que te aportan tranquilidad.")
+    else:
+        if urgent_hits:
         add("Si esta frase describe algo que te está pasando, busca ahora a una persona adulta de confianza y explícale que necesitas ayuda y compañía.")
         add("Si hay peligro inmediato, llama al 911 en México o pide a una persona cercana que lo haga.")
     else:
