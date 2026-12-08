@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.1.5"
+VERSION = "2.1.6"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -161,7 +161,7 @@ def analyze(text: str) -> dict:
         "enojo o frustración": ANGER + ["siento enojo", "enojo cuando", "me enojo cuando", "me molesta cuando", "siento enfado"],
         "soledad": LONELY,
         "agotamiento": ["estoy agotado", "estoy agotada", "no tengo energia", "me siento sin fuerzas", "estoy cansado", "estoy cansada"],
-        "alegría o tranquilidad": ["estoy feliz", "me siento feliz", "estoy contento", "estoy contenta", "me siento tranquilo", "me siento tranquila", "me siento en paz"],
+        "alegría o tranquilidad": ["estoy feliz", "me siento feliz", "estoy contento", "estoy contenta", "me siento tranquilo", "me siento tranquila", "me siento en paz", "siento alegria", "siento amor", "siento tranquilidad", "estoy en un lugar seguro"],
     }
     emotions = [label for label, phrases in emotion_groups.items() if find_matches(text, phrases)]
 
@@ -176,12 +176,16 @@ def analyze(text: str) -> dict:
     ]
     situations = [label for label, phrases in situation_groups if find_matches(text, phrases)]
 
-    explicit_distress = bool(negative_hits or depression_hits or anxiety_hits or stress_hits or urgent_hits or anger_hits)
-    mixed_emotions = bool(positive_hits and explicit_distress)
-    if urgent_hits or explicit_distress:
+    normalization_context = has_any(text, ["es normal", "son parte de mi", "son parte de la vida", "no siempre me siento bien", "emociones buenas y malas", "lo importante es no quedarmelas guardadas", "acepto mis emociones"])
+    strong_distress = bool(depression_hits or anxiety_hits or stress_hits or urgent_hits)
+    mixed_emotions = bool(positive_hits and (negative_hits or anger_hits or has_any(text, ["siento tristeza", "siento miedo", "siento enojo", "tristeza cuando algo sale mal", "miedo cuando algo me preocupa"])))
+    explicit_distress = bool(strong_distress or ((negative_hits or anger_hits) and not positive_hits and not normalization_context))
+    if urgent_hits or strong_distress:
         category = "MALESTAR"
-    elif positive_hits:
+    elif positive_hits and (normalization_context or not explicit_distress):
         category = "BIENESTAR"
+    elif explicit_distress:
+        category = "MALESTAR"
     else:
         category = "NEUTRAL"
 
@@ -199,8 +203,10 @@ def analyze(text: str) -> dict:
     signals.extend("contexto: " + item for item in situations)
     signals.extend("emoción expresada: " + item for item in emotions)
 
-    if mixed_emotions:
-        empathetic_reading = "El texto combina señales de malestar con alguna expresión positiva. Puede haber emociones mezcladas; una parte del relato no invalida la otra."
+    if mixed_emotions and normalization_context and not strong_distress:
+        empathetic_reading = "El texto reconoce emociones agradables y desagradables como parte normal de la experiencia. También expresa aceptación y una intención de comunicar lo que se siente de manera respetuosa; no hay base suficiente para concluir que exista un malestar significativo."
+    elif mixed_emotions:
+        empathetic_reading = "El texto combina emociones positivas y difíciles. Una emoción no invalida la otra; conviene considerar el contexto, la intensidad y cuánto tiempo lleva ocurriendo."
     elif explicit_distress and situations and emotions:
         empathetic_reading = ("Mencionas " + ", ".join(situations[:2]) + " y expresas " + ", ".join(emotions[:3]) +
                               ". Parece que esa situación está teniendo un impacto emocional. No puedo saber exactamente cómo lo estás viviendo, pero merece ser escuchado.")
@@ -233,8 +239,8 @@ def analyze(text: str) -> dict:
             add("Por ahora, evita presionarte para resolver toda la situación o enviar mensajes mientras estés muy alterado. Date un momento y piensa qué necesitas: aclarar algo, poner un límite o simplemente tomar distancia.")
             add("Si necesitas hablar con tu expareja, prepara antes una idea concreta de lo que quieres comunicar y busca hacerlo en un momento tranquilo y seguro. No tienes que hacerlo si no te sientes preparado.")
         if anger_hits:
-            add("Antes de tomar decisiones o comunicar una calificación mientras estás molesto, date un momento para bajar la intensidad del enojo. Después revisa los hechos y aplica los mismos criterios a todos.")
-            add("Separa la conducta que te molestó de la valoración de cada alumno: describe qué hicieron, qué consecuencia tuvo y qué se espera la próxima vez, sin etiquetar a las personas.")
+            add("Cuando notes enojo, haz una pausa y espera a sentirte más tranquilo antes de responder. Después identifica qué hecho concreto te molestó y qué necesitas que cambie.")
+            add("Si decides hablar del problema, describe la situación sin insultos ni etiquetas y explica qué solución te parecería justa.")
         if education_hits:
             add("Explica al grupo, por escrito si es posible, qué se esperaba, cuáles eran los tiempos y con qué criterios se evaluará el trabajo. Así reduces malentendidos y puedes señalar exactamente qué debe corregirse.")
             add("Para los equipos que no cumplieron, ofrece una retroalimentación breve y concreta: un aspecto que sí lograron, el punto que falta y una acción específica para mejorar. Mantén las mismas reglas y oportunidades para todos.")
