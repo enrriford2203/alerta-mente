@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.1.2"
+VERSION = "2.1.3"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -239,12 +239,26 @@ def analyze(text: str) -> dict:
         if stress_hits:
             add("Haz una lista breve de pendientes y marca cuál tiene una consecuencia más próxima. Trabaja primero en esa tarea durante un periodo corto y deja lo demás para después.")
             add("Si hay demasiadas responsabilidades, habla con quien corresponda para explicar qué puedes terminar y qué plazo o ayuda necesitas; no prometas hacer todo de inmediato.")
-        if category == "BIENESTAR":
-            add("Identifica qué contribuyó a esta experiencia positiva y qué parte te gustaría repetir o conservar.")
-        if category == "NEUTRAL":
-            add("Para entender mejor la situación, describe qué ocurrió, cómo te sentiste y si esa emoción ha sido pasajera o se ha mantenido.")
-        if category == "MALESTAR" and not recommendations:
-            add("Piensa en cuál es la parte más difícil ahora mismo y qué apoyo concreto te ayudaría. Si el malestar persiste, habla con una persona adulta de confianza.")
+        # Las recomendaciones se generan por señales del texto, no por la categoría.
+        if positive_hits:
+            add("Identifica qué ocurrió y qué contribuyó a que te sintieras bien; conserva aquello que puedas repetir.")
+        if "tristeza" in emotions:
+            add("Elige una actividad sencilla para hoy, como escuchar música, dibujar o pasar un rato en un espacio común. No tienes que forzarte a cambiar de ánimo inmediatamente.")
+        if "miedo o inseguridad" in emotions:
+            add("Anota qué sabes con certeza, qué temes que pueda pasar y qué paso concreto te ayudaría a prepararte.")
+        if "preocupación" in emotions and not anxiety_hits:
+            add("Escribe la preocupación principal y elige qué puedes hacer hoy. Si todavía no depende de ti, decide cuándo volverás a revisarla.")
+        if "agotamiento" in emotions:
+            add("Si puedes, aplaza una tarea no urgente y toma un descanso. Si el cansancio continúa o afecta tus actividades, coméntalo con una persona adulta de confianza.")
+        if "alegría o tranquilidad" in emotions and positive_hits:
+            add("Reconoce qué salió bien y qué condiciones ayudaron para identificar lo que te gustaría mantener.")
+        if not recommendations:
+            if situations:
+                add("El texto menciona " + ", ".join(situations[:2]) + ". Identifica qué parte necesitas resolver primero y qué resultado te gustaría conseguir.")
+            elif emotions:
+                add("Has expresado " + ", ".join(emotions[:2]) + ". Piensa si ahora necesitas descansar, aclarar una duda, resolver algo pendiente o pedir apoyo.")
+            else:
+                add("Añade qué ocurrió, qué parte te preocupa y qué te gustaría que cambiara para recibir una recomendación más concreta.")
 
     return {
         "category": category, "signals": signals, "recommendations": recommendations[:6],
