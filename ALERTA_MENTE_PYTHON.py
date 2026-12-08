@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.1.3"
+VERSION = "2.1.4"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -123,7 +123,17 @@ SCHOOL = [
     "perder mis materias", "me preocupa reprobar", "temo reprobar",
 ]
 SLEEP = ["no puedo dormir", "me cuesta dormir", "duermo mal", "tengo insomnio", "pesadillas"]
-ANGER = ["estoy enojado", "estoy enojada", "tengo mucho coraje", "estoy furioso", "estoy furiosa"]
+ANGER = [
+    "estoy enojado", "estoy enojada", "tengo mucho coraje", "estoy furioso", "estoy furiosa",
+    "me hicieron enojar", "me hizo enojar", "me frustra", "me frustra no poder",
+    "me frustra que", "me da coraje", "me molesta que", "estoy harto", "estoy harta",
+    "me siento frustrado", "me siento frustrada", "siento frustracion",
+]
+EDUCATION_CONTEXT = [
+    "mis alumnos", "mis estudiantes", "los alumnos", "los estudiantes",
+    "calificaciones", "reprobar", "oportunidad de pasar", "equipos", "aprendan",
+    "atender tiempos", "entregar trabajos", "responsabilidad en clase",
+]
 LONELY = ["me siento solo", "me siento sola", "nadie me entiende", "no tengo amigos", "me excluyen"]
 BULLYING = ["me hacen bullying", "sufro bullying", "me acosan", "se burlan de mi", "me amenazan"]
 FAMILY = ["problemas en casa", "mis padres discuten", "violencia familiar", "tengo problemas con mi familia"]
@@ -140,6 +150,8 @@ def analyze(text: str) -> dict:
     urgent_hits = find_matches(text, URGENT)
     stress_hits = find_matches(text, STRESS)
     relationship_hits = find_matches(text, RELATIONSHIP)
+    anger_hits = find_matches(text, ANGER)
+    education_hits = find_matches(text, EDUCATION_CONTEXT)
 
     emotion_groups = {
         "tristeza": ["estoy triste", "me siento triste", "me siento desanimado", "me siento desanimada", "estoy llorando"],
@@ -159,10 +171,11 @@ def analyze(text: str) -> dict:
         ("acoso o intimidación", BULLYING),
         ("dificultad para dormir", SLEEP),
         ("caída o posible lesión", FALL),
+        ("situación de enseñanza y evaluación", EDUCATION_CONTEXT),
     ]
     situations = [label for label, phrases in situation_groups if find_matches(text, phrases)]
 
-    explicit_distress = bool(negative_hits or depression_hits or anxiety_hits or stress_hits or urgent_hits)
+    explicit_distress = bool(negative_hits or depression_hits or anxiety_hits or stress_hits or urgent_hits or anger_hits)
     mixed_emotions = bool(positive_hits and explicit_distress)
     if urgent_hits or explicit_distress:
         category = "MALESTAR"
@@ -178,6 +191,10 @@ def analyze(text: str) -> dict:
         signals.append("expresiones de ansiedad o preocupación")
     if stress_hits:
         signals.append("señales de estrés o sobrecarga")
+    if anger_hits:
+        signals.append("expresiones de enojo o frustración")
+    if education_hits:
+        signals.append("contexto de enseñanza, alumnos o evaluación")
     signals.extend("contexto: " + item for item in situations)
     signals.extend("emoción expresada: " + item for item in emotions)
 
@@ -214,6 +231,13 @@ def analyze(text: str) -> dict:
         if relationship_hits:
             add("Por ahora, evita presionarte para resolver toda la situación o enviar mensajes mientras estés muy alterado. Date un momento y piensa qué necesitas: aclarar algo, poner un límite o simplemente tomar distancia.")
             add("Si necesitas hablar con tu expareja, prepara antes una idea concreta de lo que quieres comunicar y busca hacerlo en un momento tranquilo y seguro. No tienes que hacerlo si no te sientes preparado.")
+        if anger_hits:
+            add("Antes de tomar decisiones o comunicar una calificación mientras estás molesto, date un momento para bajar la intensidad del enojo. Después revisa los hechos y aplica los mismos criterios a todos.")
+            add("Separa la conducta que te molestó de la valoración de cada alumno: describe qué hicieron, qué consecuencia tuvo y qué se espera la próxima vez, sin etiquetar a las personas.")
+        if education_hits:
+            add("Explica al grupo, por escrito si es posible, qué se esperaba, cuáles eran los tiempos y con qué criterios se evaluará el trabajo. Así reduces malentendidos y puedes señalar exactamente qué debe corregirse.")
+            add("Para los equipos que no cumplieron, ofrece una retroalimentación breve y concreta: un aspecto que sí lograron, el punto que falta y una acción específica para mejorar. Mantén las mismas reglas y oportunidades para todos.")
+            add("Si el tiempo de clase no alcanza, prioriza uno o dos aprendizajes esenciales por sesión y comprueba la comprensión con una pregunta o actividad corta antes de avanzar.")
         if find_matches(text, FALL):
             add("Si la caída ocurrió realmente, avisa a una persona adulta. Si te golpeaste la cabeza, tienes dolor fuerte, mareo, vómitos o dificultad para moverte, busca atención médica cuanto antes.")
         if find_matches(text, SCHOOL):
