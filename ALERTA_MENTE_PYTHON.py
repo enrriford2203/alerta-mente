@@ -50,7 +50,7 @@ def find_matches(text: str, phrases) -> list[str]:
         p = normalize(phrase)
         if not p:
             continue
-        match = re.search(r"(?<!\\w)" + re.escape(p) + r"(?!\\w)", normalized)
+        match = re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", normalized)
         if not match:
             continue
         # No contar una señal si esta claramente negada antes de la frase.
@@ -63,7 +63,7 @@ def find_matches(text: str, phrases) -> list[str]:
     return found
 
 POSITIVE = [
-    "me siento bien", "me siento muy bien", "estoy feliz", "me siento feliz",
+    "me siento bien", "me siento muy bien", "me siento de poca madre", "estoy feliz", "me siento feliz",
     "estoy contento", "estoy contenta", "me siento tranquilo", "me siento tranquila",
     "me siento en paz", "estoy orgulloso", "estoy orgullosa", "me siento motivado",
     "me siento motivada", "tengo esperanza", "me fue bien", "me siento alegre",
