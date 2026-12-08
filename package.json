@@ -1,0 +1,45 @@
+{
+  "name": "alerta-mente",
+  "version": "1.0.0",
+  "description": "ALERTA-MENTE - aplicación educativa portable para Windows",
+  "main": "main.cjs",
+  "author": "ALERTA-MENTE",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "org.alertamente.desktop",
+    "productName": "ALERTA-MENTE",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "app.js",
+      "styles.css",
+      "assets/**/*",
+      "main.cjs",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "ALERTA-MENTE-Portable-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "ALERTA-MENTE-Portable-${version}.${ext}"
+    }
+  }
+}
