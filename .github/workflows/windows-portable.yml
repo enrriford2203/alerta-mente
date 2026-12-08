@@ -1,0 +1,40 @@
+name: Build ALERTA-MENTE portable for Windows
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "index.html"
+      - "app.js"
+      - "styles.css"
+      - "assets/**"
+      - "main.cjs"
+      - "package.json"
+      - ".github/workflows/windows-portable.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Instalar dependencias
+        run: npm install
+      - name: Crear aplicación portable
+        run: npm run build:win
+      - name: Publicar ejecutable como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALERTA-MENTE-Portable-Windows
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
