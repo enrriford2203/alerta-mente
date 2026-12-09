@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.4.1"
+VERSION = "2.4.2"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -156,6 +156,22 @@ def analyze(text: str) -> dict:
     relationship_hits = find_matches(text, RELATIONSHIP)
     anger_hits = find_matches(text, ANGER)
     education_hits = find_matches(text, EDUCATION_CONTEXT)
+    # Detección directa de conflictos laborales: no depende de que una frase emocional
+    # concreta aparezca en una lista de palabras clave.
+    workplace_phrases = [
+        "compañeros de trabajo", "compañeros del trabajo", "compañeros de oficina",
+        "no tienen compromiso con sus responsabilidades", "no cumplen con sus responsabilidades",
+        "terminar las actividades que les corresponden", "cargar con todo el trabajo",
+        "los demás se despreocupan", "los demas se despreocupan",
+        "me cuesta mantener una buena actitud en la oficina",
+    ]
+    workplace_context = any(normalize(phrase) in n for phrase in workplace_phrases)
+    workplace_distress = workplace_context and (
+        bool(anger_hits) or any(normalize(p) in n for p in [
+            "estoy frustrado", "estoy frustrada", "estoy perdiendo la paciencia",
+            "me molesta", "me cuesta mantener una buena actitud"
+        ])
+    )
 
     emotion_groups = {
         "tristeza": ["estoy triste", "me siento triste", "me siento desanimado", "me siento desanimada", "estoy llorando", "siento tristeza", "siento mucha tristeza", "me da tristeza", "me pone triste", "tristeza cuando algo sale mal"],
@@ -186,7 +202,7 @@ def analyze(text: str) -> dict:
     normalization_context = has_any(text, ["es normal", "son parte de mi", "son parte de la vida", "no siempre me siento bien", "emociones buenas y malas", "lo importante es no quedarmelas guardadas", "acepto mis emociones"])
     strong_distress = bool(depression_hits or anxiety_hits or stress_hits or urgent_hits)
     mixed_emotions = bool(positive_hits and (negative_hits or anger_hits or has_any(text, ["siento tristeza", "siento miedo", "siento enojo", "tristeza cuando algo sale mal", "miedo cuando algo me preocupa"])))
-    explicit_distress = bool(strong_distress or ((negative_hits or anger_hits) and not positive_hits and not normalization_context))
+    explicit_distress = bool(strong_distress or workplace_distress or ((negative_hits or anger_hits) and not positive_hits and not normalization_context))
     if urgent_hits or strong_distress:
         category = "MALESTAR"
     elif positive_hits and (normalization_context or not explicit_distress):
@@ -203,8 +219,10 @@ def analyze(text: str) -> dict:
         signals.append("expresiones de ansiedad o preocupación")
     if stress_hits:
         signals.append("señales de estrés o sobrecarga")
-    if anger_hits:
+    if anger_hits or workplace_distress:
         signals.append("expresiones de enojo o frustración")
+    if workplace_context:
+        signals.append("conflicto laboral o distribución desigual de responsabilidades")
     if education_hits:
         signals.append("contexto de enseñanza, alumnos o evaluación")
     signals.extend("contexto: " + item for item in situations)
@@ -274,7 +292,7 @@ def analyze(text: str) -> dict:
             add("Es comprensible que te sientas frustrada o frustrado: esperabas recibir un producto por el que pagaste y ahora no encuentras una forma clara de resolverlo. El problema concreto parece ser la compra incompleta y la falta de un canal de reclamación.")
             add("Revisa el pedido y el comprobante para confirmar qué artículo faltó. Guarda recibos, mensajes y capturas de la compra, y contacta al vendedor o a la plataforma por un canal oficial solicitando por escrito el producto faltante o un reembolso.")
             add("Si no recibes respuesta, consulta las opciones de reclamación de protección al consumidor que correspondan a tu país. Evita compartir datos bancarios o personales en canales no verificados.")
-        if find_matches(text, ["compañeros de trabajo", "compañeros del trabajo", "compañeros de oficina", "no tienen compromiso con sus responsabilidades", "no cumplen con sus responsabilidades", "terminar las actividades que les corresponden", "cargar con todo el trabajo", "los demas se despreocupan", "me cuesta mantener una buena actitud en la oficina"]):
+        if workplace_context:
             add("Parece que la distribución del trabajo se ha vuelto desigual y que estás asumiendo tareas que corresponden a otras personas. Es comprensible que eso genere frustración; no significa que debas hacerte responsable de todo.")
             add("Antes de hablar con el equipo, anota dos o tres ejemplos concretos: qué tarea quedó pendiente, a quién le correspondía y cómo afectó al trabajo. Esto ayuda a plantear el problema con hechos y no desde reproches generales.")
             add("Propón una conversación breve para repartir responsabilidades, definir quién hará cada tarea y acordar fechas de entrega. Puedes expresarlo así: «Me está tocando cubrir tareas adicionales y ya está afectando mi trabajo. Necesitamos distribuirlas claramente».")
