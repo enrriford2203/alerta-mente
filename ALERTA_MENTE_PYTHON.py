@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.3.1"
+VERSION = "2.3.2"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -464,9 +464,6 @@ class AlertaMenteApp:
         sections = [
             ("CATEGORÍA PRINCIPAL", [category], "warning" if category == "MALESTAR" else "normal"),
             ("RECOMENDACIONES CON ENFOQUE DE BIENESTAR", result["recommendations"], "normal"),
-            ("PREGUNTA PARA REFLEXIONAR", [
-                "¿Qué es lo que más necesitas en este momento: que te escuchen, entender lo que sientes, resolver algo concreto o pedir apoyo?"
-            ], "normal"),
             ("ALCANCE Y APOYO", [
                 "El programa identifica patrones de palabras y frases mediante reglas sencillas; no comprende toda la situación ni realiza diagnósticos.",
                 "No debe utilizarse para vigilar, etiquetar o tomar decisiones sobre otras personas. Si algo te preocupa, busca apoyo de una persona adulta de confianza.",
