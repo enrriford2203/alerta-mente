@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.4.3"
+VERSION = "2.4.4"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -182,18 +182,21 @@ def analyze(text: str) -> dict:
         "prefiero quedarme callado", "no pueden escucharme sin juzgarme",
         "no me escuchan sin juzgarme", "acumule muchas cosas", "acumulo muchas cosas"
     ])
-    family_distress = family_context and (
-        bool(anger_hits) or any(normalize(p) in n for p in [
-            "me siento decepcionada", "me siento decepcionado", "estoy decepcionada",
-            "estoy decepcionado", "me duele", "me siento ignorada", "me siento ignorado"
-        ])
-    )
+    # Admite intensificadores entre el verbo y la emoción: "me siento muy decepcionada",
+    # "estoy bastante dolida", etc. Evita depender de una coincidencia literal exacta.
+    family_emotion = bool(re.search(
+        r"\\b(me siento|estoy|me encuentro)\\s+(?:(?:muy|bastante|realmente|tan|super)\\s+)?"
+        r"(decepcionad[oa]s?|dol id[oa]s?|ignorad[oa]s?|herid[oa]s?)\\b".replace("dol id", "dol"),
+        n
+    )) or "me duele" in n
+    family_distress = family_context and (bool(anger_hits) or family_emotion)
 
     emotion_groups = {
         "tristeza": ["estoy triste", "me siento triste", "me siento desanimado", "me siento desanimada", "estoy llorando", "siento tristeza", "siento mucha tristeza", "me da tristeza", "me pone triste", "tristeza cuando algo sale mal"],
         "miedo o inseguridad": ["tengo miedo", "estoy asustado", "estoy asustada", "me siento inseguro", "me siento insegura", "tengo miedo de reprobar", "temo reprobar", "siento miedo", "siento miedo cuando", "miedo cuando me preocupa", "me da miedo"],
         "preocupación": ["estoy preocupado", "estoy preocupada", "me preocupa reprobar", "estoy preocupado por reprobar", "estoy preocupada por reprobar", "me angustia reprobar"],
         "enojo o frustración": ANGER + ["siento enojo", "enojo cuando", "me enojo cuando", "me molesta cuando", "siento enfado"],
+        "decepción o dolor emocional": ["me siento decepcionada", "me siento muy decepcionada", "me siento decepcionado", "me siento muy decepcionado", "estoy decepcionada", "estoy muy decepcionada", "estoy decepcionado", "estoy muy decepcionado", "me duele que", "me duele cuando", "me siento ignorada", "me siento ignorado"],
         "soledad": LONELY,
         "agotamiento": ["estoy agotado", "estoy agotada", "no tengo energia", "me siento sin fuerzas", "estoy cansado", "estoy cansada"],
         "preocupación o tristeza por otras personas": ["me siento mal por", "me preocupa que otras personas", "me da tristeza que no puedan", "me siento triste por ellos", "me siento mal por ellos"],
