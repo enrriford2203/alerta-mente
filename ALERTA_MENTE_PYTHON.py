@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.3.0"
+VERSION = "2.3.1"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -161,6 +161,7 @@ def analyze(text: str) -> dict:
         "enojo o frustración": ANGER + ["siento enojo", "enojo cuando", "me enojo cuando", "me molesta cuando", "siento enfado"],
         "soledad": LONELY,
         "agotamiento": ["estoy agotado", "estoy agotada", "no tengo energia", "me siento sin fuerzas", "estoy cansado", "estoy cansada"],
+        "preocupación o tristeza por otras personas": ["me siento mal por", "me preocupa que otras personas", "me da tristeza que no puedan", "me siento triste por ellos", "me siento mal por ellos"],
         "alegría o tranquilidad": ["estoy feliz", "me siento feliz", "estoy contento", "estoy contenta", "me siento tranquilo", "me siento tranquila", "me siento en paz", "siento alegria", "siento amor", "siento tranquilidad", "estoy en un lugar seguro"],
     }
     emotions = [label for label, phrases in emotion_groups.items() if find_matches(text, phrases)]
@@ -173,6 +174,7 @@ def analyze(text: str) -> dict:
         ("dificultad para dormir", SLEEP),
         ("caída o posible lesión", FALL),
         ("situación de enseñanza y evaluación", EDUCATION_CONTEXT),
+        ("preocupación por las limitaciones físicas de personas cercanas", ["no pueden hacer ejercicio", "no pueden hacer trabajos con mucha fuerza", "no pueden hacer esfuerzo físico", "tienen limitaciones físicas", "personas a mi lado", "personas que tengo a mi lado"]),
     ]
     situations = [label for label, phrases in situation_groups if find_matches(text, phrases)]
 
@@ -260,6 +262,9 @@ def analyze(text: str) -> dict:
         if anxiety_hits:
             add("Prueba este ejercicio: escribe qué te preocupa, qué hechos conoces y qué parte todavía es una suposición. Después elige una acción pequeña y posible para atender solo lo que está bajo tu control.")
             add("Respira lentamente durante un minuto, sin forzar el ritmo, y dirige tu atención a lo que ves, escuchas y sientes alrededor. Si la preocupación interfiere con tu día con frecuencia, coméntalo con una persona adulta de confianza.")
+        if find_matches(text, ["me siento mal por", "me preocupa que no puedan", "no pueden hacer ejercicio", "no pueden hacer trabajos con mucha fuerza", "no pueden hacer esfuerzo físico"]):
+            add("Parece que te afecta ver que algunas personas cercanas tienen dificultades para realizar ciertas actividades físicas. Es comprensible que te importe su bienestar; intenta distinguir entre lo que está en tus manos y lo que depende de sus propias condiciones.")
+            add("Puedes preguntarles qué tipo de apoyo desean, escuchar cómo viven su situación y ofrecer ayuda sin presionarlas ni asumir que necesitan lo mismo. Respeta sus capacidades y decisiones.")
         if relationship_hits:
             add("Antes de hablar, aclara para ti qué necesitas: que te escuchen, resolver un desacuerdo o marcar un límite. Cuando sea seguro hacerlo, habla desde tu experiencia: «yo me sentí… cuando… y me gustaría…».")
             add("No tienes que resolver la relación en una sola conversación. Date tiempo para pensar qué trato consideras respetuoso y busca apoyo de alguien confiable si te sientes presionado o inseguro.")
