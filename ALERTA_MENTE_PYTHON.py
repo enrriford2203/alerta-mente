@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.4.2"
+VERSION = "2.4.3"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -132,6 +132,9 @@ ANGER = [
     "estoy perdiendo la paciencia", "pierdo la paciencia", "me cuesta mantener la paciencia",
     "me hizo sentir frustrado", "me hizo sentir frustrada", "eso me hizo sentir frustrado", "eso me hizo sentir frustrada",
     "me senti frustrado", "me senti frustrada", "siento enojo", "siento enfado", "enojo cuando", "me enojo cuando",
+    "estoy decepcionado", "estoy decepcionada", "me siento decepcionado", "me siento decepcionada",
+    "me duele que", "me duele cuando", "me siento ignorado", "me siento ignorada",
+    "no me escuchan", "no me toman en cuenta", "me siento incomprendido", "me siento incomprendida",
 ]
 EDUCATION_CONTEXT = [
     "mis alumnos", "mis estudiantes", "los alumnos", "los estudiantes",
@@ -172,6 +175,19 @@ def analyze(text: str) -> dict:
             "me molesta", "me cuesta mantener una buena actitud"
         ])
     )
+    family_context = any(normalize(p) in n for p in [
+        "mi familia no toma en cuenta", "no toman en cuenta lo que pienso",
+        "no toman en cuenta lo que siento", "terminamos discutiendo",
+        "todo lo que digo esta mal", "prefiero quedarme callada",
+        "prefiero quedarme callado", "no pueden escucharme sin juzgarme",
+        "no me escuchan sin juzgarme", "acumule muchas cosas", "acumulo muchas cosas"
+    ])
+    family_distress = family_context and (
+        bool(anger_hits) or any(normalize(p) in n for p in [
+            "me siento decepcionada", "me siento decepcionado", "estoy decepcionada",
+            "estoy decepcionado", "me duele", "me siento ignorada", "me siento ignorado"
+        ])
+    )
 
     emotion_groups = {
         "tristeza": ["estoy triste", "me siento triste", "me siento desanimado", "me siento desanimada", "estoy llorando", "siento tristeza", "siento mucha tristeza", "me da tristeza", "me pone triste", "tristeza cuando algo sale mal"],
@@ -188,7 +204,7 @@ def analyze(text: str) -> dict:
     situation_groups = [
         ("ruptura o conflicto de pareja", RELATIONSHIP),
         ("dificultad escolar", SCHOOL),
-        ("problema familiar", FAMILY),
+        ("problema familiar", FAMILY + ["mi familia no toma en cuenta", "no toman en cuenta lo que pienso", "no toman en cuenta lo que siento", "terminamos discutiendo", "todo lo que digo esta mal", "todo lo que digo está mal", "prefiero quedarme callada", "prefiero quedarme callado", "quedarme callada", "quedarme callado", "no pueden escucharme sin juzgarme", "no me escuchan sin juzgarme", "acumule muchas cosas", "acumulo muchas cosas"]),
         ("acoso o intimidación", BULLYING),
         ("dificultad para dormir", SLEEP),
         ("caída o posible lesión", FALL),
@@ -202,7 +218,7 @@ def analyze(text: str) -> dict:
     normalization_context = has_any(text, ["es normal", "son parte de mi", "son parte de la vida", "no siempre me siento bien", "emociones buenas y malas", "lo importante es no quedarmelas guardadas", "acepto mis emociones"])
     strong_distress = bool(depression_hits or anxiety_hits or stress_hits or urgent_hits)
     mixed_emotions = bool(positive_hits and (negative_hits or anger_hits or has_any(text, ["siento tristeza", "siento miedo", "siento enojo", "tristeza cuando algo sale mal", "miedo cuando algo me preocupa"])))
-    explicit_distress = bool(strong_distress or workplace_distress or ((negative_hits or anger_hits) and not positive_hits and not normalization_context))
+    explicit_distress = bool(strong_distress or workplace_distress or family_distress or ((negative_hits or anger_hits) and not positive_hits and not normalization_context))
     if urgent_hits or strong_distress:
         category = "MALESTAR"
     elif positive_hits and (normalization_context or not explicit_distress):
@@ -223,6 +239,8 @@ def analyze(text: str) -> dict:
         signals.append("expresiones de enojo o frustración")
     if workplace_context:
         signals.append("conflicto laboral o distribución desigual de responsabilidades")
+    if family_context:
+        signals.append("conflicto familiar y dificultad para expresar opiniones o sentirse escuchado")
     if education_hits:
         signals.append("contexto de enseñanza, alumnos o evaluación")
     signals.extend("contexto: " + item for item in situations)
@@ -297,6 +315,10 @@ def analyze(text: str) -> dict:
             add("Antes de hablar con el equipo, anota dos o tres ejemplos concretos: qué tarea quedó pendiente, a quién le correspondía y cómo afectó al trabajo. Esto ayuda a plantear el problema con hechos y no desde reproches generales.")
             add("Propón una conversación breve para repartir responsabilidades, definir quién hará cada tarea y acordar fechas de entrega. Puedes expresarlo así: «Me está tocando cubrir tareas adicionales y ya está afectando mi trabajo. Necesitamos distribuirlas claramente».")
             add("Si ya lo has planteado y no cambia, registra los pendientes y conversa con tu supervisor o responsable, solicitando prioridades y una distribución clara. Mientras tanto, evita responder en caliente y procura no asumir silenciosamente tareas que no te corresponden.")
+        if family_context:
+            add("Parece que te está doliendo sentir que tu familia no toma en cuenta tu opinión ni tus emociones. También cuentas que callarte para evitar discusiones hace que acumules cosas; es comprensible que eso resulte desgastante.")
+            add("Si te parece seguro, elige un momento tranquilo y habla de un solo tema a la vez. Puedes decir: «Cuando intento explicar lo que pienso y terminamos discutiendo, me siento poco escuchada. Necesito que me dejen terminar antes de responder».")
+            add("Si hablar cara a cara suele terminar en discusión, escribe primero lo que quieres comunicar o busca a un familiar de confianza que pueda ayudar a que la conversación sea respetuosa. No tienes que resolverlo todo en una sola charla.")
         if relationship_hits:
             add("Antes de hablar, aclara para ti qué necesitas: que te escuchen, resolver un desacuerdo o marcar un límite. Cuando sea seguro hacerlo, habla desde tu experiencia: «yo me sentí… cuando… y me gustaría…».")
             add("No tienes que resolver la relación en una sola conversación. Date tiempo para pensar qué trato consideras respetuoso y busca apoyo de alguien confiable si te sientes presionado o inseguro.")
