@@ -22,7 +22,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "3.1.0"
+VERSION = "3.2.0"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -117,12 +117,13 @@ STRESS = [
 ]
 RELATIONSHIP = [
     "termine con mi novio", "termine con mi novia", "termine mi relacion",
+    "termine una relacion", "termine una relacion importante", "ruptura sentimental",
     "me dejo mi novio", "me dejo mi novia", "discuti con mi pareja",
     "problemas con mi pareja", "me siento rechazado", "me siento rechazada",
 ]
 SCHOOL = [
     "me cuesta estudiar", "no entiendo la tarea", "tengo muchas tareas",
-    "me cuesta concentrarme", "me va mal en la escuela", "presion academica",
+    "me va mal en la escuela", "presion academica",
     "reprobar mis materias", "reprobar una materia", "reprobar materias",
     "perder mis materias", "me preocupa reprobar", "temo reprobar",
 ]
@@ -153,80 +154,140 @@ FALL = ["me cai de las escaleras", "me cai", "me he caido", "me golpee", "me res
 
 def generate_ai_guidance(user_text: str, local_result: dict) -> dict:
     """Genera orientación con Ollama en este mismo equipo; no usa servicios en la nube."""
+    schema = {
+        "type": "object",
+        "properties": {
+            "sintesis": {"type": "string"},
+            "recomendaciones": {
+                "type": "array",
+                "items": {"type": "string"}
+            }
+        },
+        "required": ["sintesis", "recomendaciones"],
+        "additionalProperties": False
+    }
+
     prompt_data = {
         "texto_usuario": user_text,
-        "analisis_local": {
-            "categoria": local_result.get("category"),
-            "emociones": local_result.get("emotions", []),
-            "situaciones": local_result.get("situations", []),
-            "indicadores": local_result.get("signals", []),
-        },
-        "tarea": (
-            "Analiza el contexto completo en español natural y respetuoso. Explica brevemente "
-            "qué situación parece afectar a la persona, sin asegurar que conoces exactamente "
-            "lo que siente. No diagnostiques ni inventes hechos. Escribe una síntesis breve y "
-            "entre 3 y 5 recomendaciones concretas, variadas y directamente relacionadas con "
-            "lo que cuenta. Evita consejos vagos o repetitivos. No hagas que todo se resuelva "
-            "hablando con alguien. Si menciona peligro inmediato, recomienda buscar ahora mismo "
-            "a una persona adulta de confianza y ayuda de emergencia. No incluyas detalles "
-            "gráficos ni instrucciones dañinas. Devuelve exclusivamente un objeto JSON válido "
-            "con las claves 'sintesis' (texto) y 'recomendaciones' (lista de textos)."
-        ),
+        "situaciones_detectadas": local_result.get("situations", []),
+        "emociones_detectadas": local_result.get("emotions", []),
+        "categoria_orientativa": local_result.get("category"),
+        "recomendaciones_de_respaldo": local_result.get("recommendations", []),
     }
-    payload = {
-        "model": "qwen2.5:0.5b",
-        "stream": False,
-        "format": "json",
-        "options": {"temperature": 0.35},
-        "messages": [
-            {
-                "role": "system",
-                "content": (
-                    "Eres un asistente educativo de orientación emocional no clínico. "
-                    "No eres psicólogo, no diagnosticas y no sustituyes ayuda profesional. "
-                    "Responde con empatía, prudencia y lenguaje claro. No etiquetes a la persona."
-                ),
-            },
-            {"role": "user", "content": json.dumps(prompt_data, ensure_ascii=False)},
-        ],
-    }
-    request = urllib.request.Request(
-        "http://127.0.0.1:11434/api/chat",
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=120) as response:
-            data = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:300]
-        raise RuntimeError("Ollama respondió con un error: " + detail) from exc
-    except (urllib.error.URLError, TimeoutError) as exc:
-        raise RuntimeError(
-            "No se pudo conectar con Ollama. Comprueba que Ollama esté abierto "
-            "y que el modelo qwen2.5:0.5b esté instalado."
-        ) from exc
 
-    output = data.get("message", {}).get("content", "")
-    try:
-        result = json.loads(output)
-        recommendations = result.get("recomendaciones", [])
-        synthesis = result.get("sintesis", "")
-        if not isinstance(recommendations, list) or not synthesis:
-            raise ValueError("Formato incompleto")
-        cleaned = [str(item).strip() for item in recommendations if str(item).strip()]
-        if not cleaned:
-            raise ValueError("No se generaron recomendaciones")
-        return {
-            "sintesis": str(synthesis).strip(),
-            "recommendations": cleaned[:5],
+    system_prompt = (
+        "Eres un asistente educativo de orientación emocional no clínico. "
+        "Responde únicamente en español natural, claro y respetuoso. "
+        "Lee el texto completo y basa todo exclusivamente en lo que la persona escribió. "
+        "No inventes escuela, trabajo, familia, síntomas ni acontecimientos. "
+        "Distingue una ruptura de pareja de una dificultad escolar. "
+        "Si no hay suficiente información, dilo con prudencia. "
+        "No diagnostiques ni afirmes ser psicólogo. "
+        "Redacta una síntesis breve y de 3 a 5 recomendaciones concretas, "
+        "realistas y relacionadas con el texto. Evita frases genéricas. "
+        "No incluyas detalles gráficos ni instrucciones dañinas. "
+        "Si el texto indica peligro inmediato, recomienda acudir ahora a una persona "
+        "adulta de confianza y solicitar ayuda de emergencia. "
+        "La respuesta debe respetar exactamente el esquema JSON solicitado: "
+        "sintesis como texto y recomendaciones como lista de textos."
+    )
+
+    def ask_ollama(messages):
+        payload = {
+            "model": "qwen2.5:0.5b",
+            "stream": False,
+            "format": schema,
+            "options": {"temperature": 0.1, "num_predict": 350},
+            "messages": messages,
         }
-    except (json.JSONDecodeError, ValueError, AttributeError, TypeError) as exc:
-        raise RuntimeError(
-            "El modelo local devolvió una respuesta que no se pudo interpretar. "
-            "Se conservarán los resultados del análisis local."
-        ) from exc
+        request = urllib.request.Request(
+            "http://127.0.0.1:11434/api/chat",
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=180) as response:
+                data = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:400]
+            raise RuntimeError("Ollama respondió con un error: " + detail) from exc
+        except (urllib.error.URLError, TimeoutError) as exc:
+            raise RuntimeError(
+                "No se pudo conectar con Ollama en 127.0.0.1:11434. "
+                "Comprueba que Ollama esté abierto."
+            ) from exc
+
+        content = data.get("message", {}).get("content", "")
+        if not content:
+            raise RuntimeError("Ollama respondió, pero no devolvió contenido.")
+        try:
+            parsed = json.loads(content)
+        except json.JSONDecodeError:
+            parsed = None
+        return content, parsed
+
+    def extract_fields(parsed):
+        if not isinstance(parsed, dict):
+            return None
+        synthesis = (
+            parsed.get("sintesis") or parsed.get("síntesis") or
+            parsed.get("resumen") or parsed.get("interpretacion") or
+            parsed.get("interpretación") or parsed.get("synthesis")
+        )
+        recommendations = (
+            parsed.get("recomendaciones") or parsed.get("recomendación") or
+            parsed.get("recommendations") or parsed.get("sugerencias")
+        )
+        if isinstance(recommendations, str):
+            recommendations = [recommendations]
+        if not isinstance(synthesis, str) or not isinstance(recommendations, list):
+            return None
+        cleaned = [str(item).strip() for item in recommendations if str(item).strip()]
+        synthesis = synthesis.strip()
+        if not synthesis or not cleaned:
+            return None
+        return {"sintesis": synthesis, "recommendations": cleaned[:5]}
+
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {
+            "role": "user",
+            "content": (
+                "Analiza este texto. Devuelve solo el JSON solicitado y no cambies "
+                "los nombres de las claves:\n" +
+                json.dumps(prompt_data, ensure_ascii=False)
+            ),
+        },
+    ]
+    output, parsed = ask_ollama(messages)
+    result = extract_fields(parsed)
+    if result:
+        return result
+
+    # Segundo intento: algunos modelos pequeños cambian los nombres de las claves.
+    repair_messages = [
+        {"role": "system", "content": system_prompt},
+        {
+            "role": "user",
+            "content": (
+                "La respuesta anterior no respetó el formato. Rehazla desde cero "
+                "usando el texto original. Es obligatorio devolver exactamente las "
+                "claves sintesis y recomendaciones. Texto original:\n" +
+                json.dumps(prompt_data, ensure_ascii=False) +
+                "\nRespuesta anterior que debes corregir:\n" + output[:1800]
+            ),
+        },
+    ]
+    repaired_output, repaired_parsed = ask_ollama(repair_messages)
+    result = extract_fields(repaired_parsed)
+    if result:
+        return result
+
+    raise RuntimeError(
+        "Ollama está conectado, pero el modelo no respetó el formato de respuesta "
+        "incluso después de un segundo intento. Se conservará el análisis local."
+    )
 
 
 def analyze(text: str) -> dict:
@@ -281,7 +342,7 @@ def analyze(text: str) -> dict:
     family_distress = family_context and (bool(anger_hits) or family_emotion)
 
     emotion_groups = {
-        "tristeza": ["estoy triste", "me siento triste", "me siento desanimado", "me siento desanimada", "estoy llorando", "siento tristeza", "siento mucha tristeza", "me da tristeza", "me pone triste", "tristeza cuando algo sale mal"],
+        "tristeza": ["estoy triste", "me siento triste", "me he sentido triste", "me he sentido triste porque", "me siento desanimado", "me siento desanimada", "estoy llorando", "siento tristeza", "siento mucha tristeza", "me da tristeza", "me pone triste", "tristeza cuando algo sale mal"],
         "miedo o inseguridad": ["tengo miedo", "estoy asustado", "estoy asustada", "me siento inseguro", "me siento insegura", "tengo miedo de reprobar", "temo reprobar", "siento miedo", "siento miedo cuando", "miedo cuando me preocupa", "me da miedo"],
         "preocupación": ["estoy preocupado", "estoy preocupada", "me preocupa reprobar", "estoy preocupado por reprobar", "estoy preocupada por reprobar", "me angustia reprobar"],
         "enojo o frustración": ANGER + ["siento enojo", "enojo cuando", "me enojo cuando", "me molesta cuando", "siento enfado"],
@@ -612,7 +673,7 @@ class AlertaMenteApp:
             ("CATEGORÍA PRINCIPAL", [category], "warning" if category == "MALESTAR" else "normal"),
             ("RECOMENDACIONES PERSONALIZADAS", result["recommendations"], "normal"),
             ("ALCANCE Y APOYO", [
-                "El programa identifica patrones de palabras y frases mediante reglas sencillas; no comprende toda la situación ni realiza diagnósticos.",
+                "El análisis inicial identifica patrones de palabras y frases mediante reglas locales; la interpretación completa puede requerir contexto y no constituye un diagnóstico.",
                 "No debe utilizarse para vigilar, etiquetar o tomar decisiones sobre otras personas. Si algo te preocupa, busca apoyo de una persona adulta de confianza.",
             ], "normal"),
             ("LÍNEA DE LA VIDA", [
