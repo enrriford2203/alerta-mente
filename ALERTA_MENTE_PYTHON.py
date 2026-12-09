@@ -8,6 +8,10 @@ Ejecutar: python ALERTA_MENTE_PYTHON.py
 from __future__ import annotations
 
 import hashlib
+import os
+import threading
+import urllib.request
+import urllib.error
 import json
 import re
 import secrets
@@ -18,7 +22,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.4.7"
+VERSION = "3.0.0"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -145,6 +149,81 @@ LONELY = ["me siento solo", "me siento sola", "nadie me entiende", "no tengo ami
 BULLYING = ["me hacen bullying", "sufro bullying", "me acosan", "se burlan de mi", "me amenazan"]
 FAMILY = ["problemas en casa", "mis padres discuten", "violencia familiar", "tengo problemas con mi familia"]
 FALL = ["me cai de las escaleras", "me cai", "me he caido", "me golpee", "me resbale"]
+
+
+def generate_ai_guidance(user_text: str, local_result: dict) -> dict:
+    """Genera orientación personalizada mediante OpenAI Responses API.
+    La clave se lee únicamente desde OPENAI_API_KEY; nunca se guarda en el código.
+    """
+    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("Falta configurar OPENAI_API_KEY en este equipo.")
+    prompt = {
+        "texto_usuario": user_text,
+        "analisis_local": {
+            "categoria": local_result.get("category"),
+            "emociones": local_result.get("emotions", []),
+            "situaciones": local_result.get("situations", []),
+            "indicadores": local_result.get("signals", []),
+        },
+        "tarea": (
+            "Responde en español natural y cálido. Interpreta el contexto completo: "
+            "qué ocurrió, qué parece estar afectando a la persona y qué necesidades prácticas aparecen. "
+            "No diagnostiques, no afirmes saber exactamente lo que siente, no inventes hechos. "
+            "Redacta una síntesis breve y de 3 a 5 recomendaciones concretas, variadas y realistas, "
+            "relacionadas directamente con este texto. Evita frases prefabricadas, consejos vagos y "
+            "preguntas para reflexionar. No hagas que todo se resuelva hablando con alguien. "
+            "Si el texto describe peligro inmediato o posible daño, prioriza pedir ayuda inmediata "
+            "a una persona adulta de confianza y servicios de emergencia locales. "
+            "No minimices ni dramatices. Devuelve SOLO JSON válido con claves "
+            "'sintesis' (string) y 'recomendaciones' (array de strings)."
+        ),
+    }
+    payload = json.dumps({
+        "model": "gpt-5.5",
+        "instructions": (
+            "Eres un asistente de orientación emocional no clínico. Mantén límites claros: "
+            "no eres psicólogo, no diagnosticas ni sustituyes atención profesional. "
+            "Protege la privacidad: no repitas datos personales innecesarios."
+        ),
+        "input": json.dumps(prompt, ensure_ascii=False),
+        "max_output_tokens": 900,
+    }).encode("utf-8")
+    request = urllib.request.Request(
+        "https://api.openai.com/v1/responses",
+        data=payload,
+        headers={"Authorization": "Bearer " + api_key,
+                 "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=45) as response:
+            data = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:500]
+        raise RuntimeError("El servicio de IA respondió con un error: " + detail) from exc
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise RuntimeError("No se pudo conectar. Revisa Internet e inténtalo de nuevo.") from exc
+
+    output = data.get("output_text", "")
+    if not output:
+        chunks = []
+        for item in data.get("output", []):
+            for part in item.get("content", []):
+                if part.get("type") == "output_text":
+                    chunks.append(part.get("text", ""))
+        output = "\n".join(chunks)
+    try:
+        result = json.loads(output)
+        recommendations = result.get("recomendaciones", [])
+        synthesis = result.get("sintesis", "")
+        if not isinstance(recommendations, list) or not synthesis:
+            raise ValueError("Formato incompleto")
+        return {"sintesis": str(synthesis),
+                "recommendations": [str(x) for x in recommendations[:5] if str(x).strip()]}
+    except (json.JSONDecodeError, ValueError, AttributeError) as exc:
+        raise RuntimeError("La IA devolvió una respuesta que no se pudo interpretar.") from exc
+
 
 
 def analyze(text: str) -> dict:
@@ -433,8 +512,9 @@ class AlertaMenteApp:
         notice = tk.Label(
             self.root,
             text="Herramienta educativa, no diagnostica ni sustituye una evaluación profesional. "
-                 "Evita escribir nombres, teléfonos, direcciones u otros datos personales. "
-                 "Los registros del historial se guardan localmente en este equipo.",
+                 "El modo IA envía el texto a un servicio externo para generar orientación; no escribas nombres, "
+                 "teléfonos, direcciones ni datos que identifiquen a alguien. Usa solo con autorización de un adulto "
+                 "responsable y una clave API configurada de forma privada. El historial permanece local.",
             bg="#fff7df", fg="#654d12", justify="left", wraplength=950,
             padx=14, pady=10, font=("Segoe UI", 9)
         )
@@ -559,6 +639,15 @@ class AlertaMenteApp:
             ], "normal"),
         ]
         self.write_result(sections)
+        self.ai_status = "Generando recomendaciones personalizadas con IA..."
+        self.root.title(f"{APP_NAME} - IA en proceso")
+        def ai_worker():
+            try:
+                ai_result = generate_ai_guidance(text, result)
+                self.root.after(0, lambda: self.apply_ai_guidance(sections, ai_result))
+            except Exception as exc:
+                self.root.after(0, lambda error=str(exc): self.show_ai_fallback(error))
+        threading.Thread(target=ai_worker, daemon=True).start()
         self.data.setdefault("history", []).insert(0, {
             "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
             "text": text,
@@ -566,6 +655,32 @@ class AlertaMenteApp:
         })
         self.data["history"] = self.data["history"][:100]
         self.save_data()
+
+
+    def apply_ai_guidance(self, sections, ai_result):
+        updated = []
+        for heading, lines, tag in sections:
+            if heading == "RECOMENDACIONES PERSONALIZADAS":
+                updated.append((heading, ai_result["recommendations"], tag))
+            elif heading == "RESPUESTA Y SÍNTESIS":
+                updated.append((heading, [ai_result["sintesis"]], tag))
+            elif heading == "ALCANCE Y APOYO":
+                updated.append((heading, [
+                    "Orientación generada por IA a partir del texto compartido. No es un diagnóstico ni sustituye a un profesional.",
+                    "El texto se envió a un servicio externo para generar esta respuesta. Evita incluir datos personales."
+                ], tag))
+            else:
+                updated.append((heading, lines, tag))
+        self.write_result(updated)
+        self.root.title(f"{APP_NAME} - IA activa")
+
+    def show_ai_fallback(self, error):
+        self.root.title(f"{APP_NAME} - modo local")
+        messagebox.showwarning(
+            "No se pudo generar la orientación con IA",
+            error + "\n\nSe muestran los resultados locales basados en reglas. "
+            "Comprueba la configuración de OPENAI_API_KEY con una persona adulta responsable."
+        )
 
     def clear(self):
         self.input.delete("1.0", "end")
