@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -255,15 +255,20 @@ def analyze(text: str) -> dict:
         add("Conserva las actividades y relaciones que te aportan tranquilidad, y expresa lo que sientes con respeto cuando necesites hablarlo.")
     else:
         if depression_hits:
-            add("Si la tristeza o el desánimo se mantienen, afectan tus actividades o te cuesta sobrellevarlos, habla con una persona adulta de confianza y pide orientación profesional. La aplicación no puede diagnosticar depresión.")
+            add("Date permiso de reconocer cómo te sientes sin exigirte estar bien de inmediato. Si el desánimo se mantiene, afecta tu rutina o te cuesta disfrutar lo habitual, habla con una persona adulta de confianza y pide orientación de un profesional de salud mental.")
+            add("Elige una acción pequeña para hoy —comer algo, ducharte, salir un momento a tomar aire o retomar una actividad sencilla— sin convertirla en una obligación ni esperar que resuelva todo.")
         if anxiety_hits:
-            add("Anota qué es lo que te preocupa y separa lo que sabes que está ocurriendo de lo que temes que pueda pasar. Después elige un paso pequeño que sí esté bajo tu control.")
+            add("Prueba este ejercicio: escribe qué te preocupa, qué hechos conoces y qué parte todavía es una suposición. Después elige una acción pequeña y posible para atender solo lo que está bajo tu control.")
+            add("Respira lentamente durante un minuto, sin forzar el ritmo, y dirige tu atención a lo que ves, escuchas y sientes alrededor. Si la preocupación interfiere con tu día con frecuencia, coméntalo con una persona adulta de confianza.")
         if relationship_hits:
-            add("Antes de hablar sobre el conflicto, piensa qué necesitas comunicar: aclarar algo, expresar cómo te sentiste o establecer un límite. Puedes esperar a estar más tranquilo.")
+            add("Antes de hablar, aclara para ti qué necesitas: que te escuchen, resolver un desacuerdo o marcar un límite. Cuando sea seguro hacerlo, habla desde tu experiencia: «yo me sentí… cuando… y me gustaría…».")
+            add("No tienes que resolver la relación en una sola conversación. Date tiempo para pensar qué trato consideras respetuoso y busca apoyo de alguien confiable si te sientes presionado o inseguro.")
         if anger_hits:
-            add("Cuando notes enojo, haz una pausa antes de responder. Después explica qué ocurrió y qué cambio concreto te gustaría, sin insultar ni etiquetar a nadie.")
+            add("Cuando notes que el enojo aumenta, haz una pausa y evita responder en caliente. Cuando estés más tranquilo, identifica qué límite o necesidad no fue atendido.")
+            add("Puedes expresar el desacuerdo describiendo el hecho concreto, cómo te afectó y qué cambio propones, sin insultos, amenazas ni etiquetas.")
         if education_hits:
-            add("Aclara qué se espera, qué parte no se está cumpliendo y cuál sería el siguiente paso. Si hay otras personas involucradas, acuerden responsabilidades concretas y una fecha para revisarlas.")
+            add("Separa el problema en partes: qué ocurrió, qué necesitas que cambie y cuál es el siguiente paso realista. Si participan otras personas, acuerden responsabilidades claras y una fecha para revisar cómo va.")
+            add("Reconoce el esfuerzo que sí se hizo, sin cargar tú solo con todo. Si la situación te supera, pide apoyo a un docente, orientador o adulto de confianza.")
         if find_matches(text, SCHOOL) and has_any(text, ["reprobar", "me preocupa la escuela", "no entiendo", "tareas", "examen"]):
             add("Anota las tareas o temas pendientes y elige uno para empezar. Si no entiendes algo, prepara una pregunta específica para tu docente.")
         if find_matches(text, SLEEP):
@@ -275,9 +280,11 @@ def analyze(text: str) -> dict:
         if find_matches(text, FALL):
             add("Si la caída ocurrió realmente, avisa a una persona adulta. Si tienes dolor fuerte, mareo, vómitos o dificultad para moverte, busca atención médica.")
         if not recommendations and positive_hits:
-            add("Identifica qué ayudó a que te sintieras bien y piensa cómo puedes mantener ese hábito o momento en tu rutina.")
+            add("Detente un momento a reconocer qué contribuyó a que te sintieras bien. Si puedes, reserva espacio para repetir esa actividad o compartir ese momento con alguien importante.")
+        if not recommendations and emotions:
+            add("Ponle nombre a la emoción y pregúntate: «¿Qué pasó antes de sentir esto?, ¿qué necesito ahora y qué paso pequeño puedo dar?». No hace falta encontrar una respuesta perfecta.")
         if not recommendations:
-            add("Intenta describir qué ocurrió justo antes de sentirte así y qué necesitas ahora: descansar, aclarar algo, resolver una tarea o recibir apoyo.")
+            add("Antes de sacar conclusiones, intenta describir qué ocurrió, qué significado tuvo para ti y qué tipo de apoyo o cambio te ayudaría.")
     if not recommendations:
         add("Si quieres, puedes ampliar un poco el contexto para que las sugerencias sean más concretas y no asumir cosas que no has mencionado.")
 
@@ -451,7 +458,10 @@ class AlertaMenteApp:
         # usa reglas lingüísticas y no debe inventar predicciones.
         sections = [
             ("CATEGORÍA PRINCIPAL", [category], "warning" if category == "MALESTAR" else "normal"),
-            ("RECOMENDACIONES", result["recommendations"], "normal"),
+            ("RECOMENDACIONES CON ENFOQUE DE BIENESTAR", result["recommendations"], "normal"),
+            ("PREGUNTA PARA REFLEXIONAR", [
+                "¿Qué es lo que más necesitas en este momento: que te escuchen, entender lo que sientes, resolver algo concreto o pedir apoyo?"
+            ], "normal"),
             ("ALCANCE Y APOYO", [
                 "El programa identifica patrones de palabras y frases mediante reglas sencillas; no comprende toda la situación ni realiza diagnósticos.",
                 "No debe utilizarse para vigilar, etiquetar o tomar decisiones sobre otras personas. Si algo te preocupa, busca apoyo de una persona adulta de confianza.",
