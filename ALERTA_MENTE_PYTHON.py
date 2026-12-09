@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.1.8"
+VERSION = "2.2.0"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -203,23 +203,43 @@ def analyze(text: str) -> dict:
     signals.extend("contexto: " + item for item in situations)
     signals.extend("emoción expresada: " + item for item in emotions)
 
+    # Respuesta conversacional: refleja solo lo que aparece en el texto y evita inventar causas.
     if mixed_emotions and normalization_context and not strong_distress:
-        empathetic_reading = "El texto reconoce emociones agradables y desagradables como parte normal de la experiencia. También expresa aceptación y una intención de comunicar lo que se siente de manera respetuosa; no hay base suficiente para concluir que exista un malestar significativo."
+        empathetic_reading = ("Por lo que cuentas, reconoces que puedes sentir alegría, amor y tranquilidad, "
+                              "pero también tristeza, miedo o enojo en algunos momentos. Tiene sentido: "
+                              "las emociones cambian según lo que vivimos y sentir una emoción difícil "
+                              "no significa automáticamente que haya un problema. También expresas que "
+                              "quieres comunicar lo que sientes sin hacer daño; esa es una forma cuidadosa "
+                              "de manejarlo.")
     elif mixed_emotions:
-        empathetic_reading = "El texto combina emociones positivas y difíciles. Una emoción no invalida la otra; conviene considerar el contexto, la intensidad y cuánto tiempo lleva ocurriendo."
+        empathetic_reading = ("En tu texto aparecen emociones diferentes. No se contradicen: puedes sentir "
+                              "cosas agradables y difíciles a la vez. Para entender mejor la situación, "
+                              "importa qué ocurrió, qué tan intenso fue y si esto está afectando tu día a día.")
     elif explicit_distress and situations and emotions:
-        empathetic_reading = ("Mencionas " + ", ".join(situations[:2]) + " y expresas " + ", ".join(emotions[:3]) +
-                              ". Parece que esa situación está teniendo un impacto emocional. No puedo saber exactamente cómo lo estás viviendo, pero merece ser escuchado.")
+        empathetic_reading = ("Mencionas " + ", ".join(situations[:2]) + " y expresas " +
+                              ", ".join(emotions[:3]) + ". Parece que esa situación te está afectando "
+                              "emocionalmente. No quiero asumir más de lo que cuentas: lo importante es "
+                              "entender qué parte te está pesando más y qué necesitas ahora.")
     elif explicit_distress and emotions:
-        empathetic_reading = ("Expresas " + ", ".join(emotions[:3]) +
-                              ". Parece que algo puede estar pesando en este momento. No necesitas encontrar una explicación perfecta para pedir apoyo.")
+        empathetic_reading = ("Por lo que escribes, aparecen " + ", ".join(emotions[:3]) +
+                              ". Puede ser una experiencia difícil. No tienes que resolverlo todo de golpe; "
+                              "podemos empezar por identificar qué está provocando esa emoción y qué pequeño "
+                              "paso te ayudaría en este momento.")
+    elif situations and emotions:
+        empathetic_reading = ("Mencionas " + ", ".join(situations[:2]) + " y también " +
+                              ", ".join(emotions[:3]) + ". Parece que esa situación tiene un significado "
+                              "emocional para ti. ¿Qué parte de lo ocurrido te importa o te preocupa más?")
     elif situations:
-        empathetic_reading = ("El texto menciona " + ", ".join(situations[:3]) +
-                              ", pero no explica con claridad cómo te hizo sentir. No conviene asumirlo; sería útil conocer qué emoción te provocó y cuánto te afecta.")
+        empathetic_reading = ("Mencionas " + ", ".join(situations[:3]) +
+                              ", pero no queda claro cómo te hizo sentir. No quiero adivinarlo. "
+                              "¿Qué fue lo que más te afectó de esa situación?")
     elif positive_hits:
-        empathetic_reading = "El texto expresa una experiencia positiva. Puede ser útil reconocer qué ocurrió y qué te ayudó a sentirte así."
+        empathetic_reading = ("Tu texto transmite algo positivo. Vale la pena reconocer qué personas, "
+                              "actividades o circunstancias contribuyeron a que te sintieras así.")
     else:
-        empathetic_reading = "Con este texto todavía no es posible entender bien cómo te sientes. Podrías contar qué pasó, qué sentiste y qué es lo que más te preocupa."
+        empathetic_reading = ("Quiero entender mejor lo que cuentas. Por ahora no hay suficiente contexto "
+                              "para interpretar cómo te sientes sin hacer suposiciones. Puedes explicar "
+                              "qué ocurrió, cómo te hizo sentir y qué te gustaría que cambiara.")
 
     recommendations = []
     def add(item):
@@ -227,83 +247,40 @@ def analyze(text: str) -> dict:
             recommendations.append(item)
 
     balanced_normalized = bool(positive_hits and normalization_context and not strong_distress and not urgent_hits)
-    if balanced_normalized:
-        add("Reconocer alegría, amor, tranquilidad, tristeza, miedo o enojo como emociones humanas normales no significa por sí solo que exista un problema. Puedes observar qué situaciones despiertan cada emoción sin juzgarte.")
-        add("Si quieres expresar una emoción difícil, describe qué ocurrió y cómo te sentiste con palabras respetuosas. También puedes mantener las actividades y relaciones que te aportan tranquilidad.")
+    if urgent_hits:
+        add("Si esto describe algo que te está pasando, cuéntaselo ahora a una persona adulta de confianza y pídele que se quede contigo.")
+        add("Si existe peligro inmediato, llama al 911 en México o pide a una persona cercana que lo haga.")
+    elif balanced_normalized:
+        add("No necesitas eliminar las emociones desagradables. Cuando aparezcan, intenta ponerles nombre y observar qué situación las despertó.")
+        add("Conserva las actividades y relaciones que te aportan tranquilidad, y expresa lo que sientes con respeto cuando necesites hablarlo.")
     else:
-        if urgent_hits:
-            add("Si esta frase describe algo que te está pasando, busca ahora a una persona adulta de confianza y explícale que necesitas ayuda y compañía.")
-            add("Si hay peligro inmediato, llama al 911 en México o pide a una persona cercana que lo haga.")
-        else:
         if depression_hits:
-            add("La mención de depresión merece atención, pero este programa no puede diagnosticarla. Si describe tu situación, habla con una persona adulta de confianza y solicita orientación profesional.")
+            add("Si la tristeza o el desánimo se mantienen, afectan tus actividades o te cuesta sobrellevarlos, habla con una persona adulta de confianza y pide orientación profesional. La aplicación no puede diagnosticar depresión.")
         if anxiety_hits:
-            add("Escribe qué es exactamente lo que te preocupa y sepáralo en dos columnas: lo que sabes que está ocurriendo y lo que temes que pueda ocurrir. Elige una acción pequeña que sí esté bajo tu control.")
-            add("Si la preocupación no te deja concentrarte o se mantiene varios días, cuéntaselo a una persona adulta de confianza y pídele ayuda para decidir el siguiente paso.")
+            add("Anota qué es lo que te preocupa y separa lo que sabes que está ocurriendo de lo que temes que pueda pasar. Después elige un paso pequeño que sí esté bajo tu control.")
         if relationship_hits:
-            add("Por ahora, evita presionarte para resolver toda la situación o enviar mensajes mientras estés muy alterado. Date un momento y piensa qué necesitas: aclarar algo, poner un límite o simplemente tomar distancia.")
-            add("Si necesitas hablar con tu expareja, prepara antes una idea concreta de lo que quieres comunicar y busca hacerlo en un momento tranquilo y seguro. No tienes que hacerlo si no te sientes preparado.")
+            add("Antes de hablar sobre el conflicto, piensa qué necesitas comunicar: aclarar algo, expresar cómo te sentiste o establecer un límite. Puedes esperar a estar más tranquilo.")
         if anger_hits:
-            add("Cuando notes enojo, haz una pausa y espera a sentirte más tranquilo antes de responder. Después identifica qué hecho concreto te molestó y qué necesitas que cambie.")
-            add("Si decides hablar del problema, describe la situación sin insultos ni etiquetas y explica qué solución te parecería justa.")
+            add("Cuando notes enojo, haz una pausa antes de responder. Después explica qué ocurrió y qué cambio concreto te gustaría, sin insultar ni etiquetar a nadie.")
         if education_hits:
-            add("Explica al grupo, por escrito si es posible, qué se esperaba, cuáles eran los tiempos y con qué criterios se evaluará el trabajo. Así reduces malentendidos y puedes señalar exactamente qué debe corregirse.")
-            add("Para los equipos que no cumplieron, ofrece una retroalimentación breve y concreta: un aspecto que sí lograron, el punto que falta y una acción específica para mejorar. Mantén las mismas reglas y oportunidades para todos.")
-            add("Si el tiempo de clase no alcanza, prioriza uno o dos aprendizajes esenciales por sesión y comprueba la comprensión con una pregunta o actividad corta antes de avanzar.")
-        if find_matches(text, FALL):
-            add("Si la caída ocurrió realmente, avisa a una persona adulta. Si te golpeaste la cabeza, tienes dolor fuerte, mareo, vómitos o dificultad para moverte, busca atención médica cuanto antes.")
-        if find_matches(text, SCHOOL):
-            if has_any(text, ["reprobar", "reprobar mis materias", "perder mis materias", "me preocupa reprobar", "temo reprobar"]):
-                add("Haz una lista de las materias que te preocupan y anota qué trabajo, examen o tema te falta en cada una. Así podrás distinguir qué es urgente y qué todavía puedes recuperar.")
-                add("Elige una sola materia para empezar hoy: dedica 20–25 minutos a un tema concreto y después revisa qué entendiste. No intentes estudiar todas las materias al mismo tiempo.")
-                add("Pregunta al docente qué actividades cuentan para mejorar tu situación y qué tema conviene repasar primero. Si no sabes cómo acercarte, pide a un familiar o tutor que te ayude a preparar la pregunta.")
-            else:
-                add("Anota las tareas pendientes con su fecha de entrega y marca solo las dos más urgentes. Empieza por una actividad pequeña y concreta, no por intentar resolver todo a la vez.")
-                add("Si no entiendes un tema, señala la duda exacta y consúltala con tu docente o un compañero que pueda explicártela. Pedir una explicación específica suele ser más útil que solo decir que no entiendes nada.")
+            add("Aclara qué se espera, qué parte no se está cumpliendo y cuál sería el siguiente paso. Si hay otras personas involucradas, acuerden responsabilidades concretas y una fecha para revisarlas.")
+        if find_matches(text, SCHOOL) and has_any(text, ["reprobar", "me preocupa la escuela", "no entiendo", "tareas", "examen"]):
+            add("Anota las tareas o temas pendientes y elige uno para empezar. Si no entiendes algo, prepara una pregunta específica para tu docente.")
         if find_matches(text, SLEEP):
-            add("Durante unos días intenta mantener una hora parecida para acostarte y levantarte. Antes de dormir, deja preparada la mochila o las tareas del día siguiente para reducir pendientes en la cabeza.")
-            add("Si los problemas para dormir continúan o afectan tus actividades, coméntalo con una persona adulta de confianza para buscar orientación.")
+            add("Prueba mantener horarios de descanso parecidos y dejar anotados los pendientes antes de acostarte. Si el problema continúa y afecta tu día, coméntalo con una persona adulta de confianza.")
         if find_matches(text, LONELY):
-            add("Piensa en una persona concreta con quien te sientas relativamente cómodo y prueba iniciar contacto con algo sencillo, como preguntarle cómo está o proponer una actividad breve.")
-            add("Si te están excluyendo o esto ocurre repetidamente, anota ejemplos concretos y coméntalos con una persona adulta de confianza; no tienes que manejarlo sin apoyo.")
+            add("Piensa en alguien con quien te sientas seguro y empieza con un contacto sencillo. Si te están excluyendo o esto se repite, busca apoyo de una persona adulta.")
         if find_matches(text, BULLYING):
-            add("Si hay acoso o amenazas, cuéntaselo a una persona adulta de confianza y solicita apoyo en la escuela.")
-        if find_matches(text, FAMILY):
-            add("Si hay tensión familiar, busca a una persona adulta segura que no esté involucrada en el conflicto.")
-        if find_matches(text, ANGER):
-            add("Si estás muy enojado, espera a estar más tranquilo antes de abordar una conversación difícil. Luego intenta explicar qué ocurrió y qué necesitas.")
-        if stress_hits:
-            add("Haz una lista breve de pendientes y marca cuál tiene una consecuencia más próxima. Trabaja primero en esa tarea durante un periodo corto y deja lo demás para después.")
-            add("Si hay demasiadas responsabilidades, habla con quien corresponda para explicar qué puedes terminar y qué plazo o ayuda necesitas; no prometas hacer todo de inmediato.")
-        # Las recomendaciones se generan por señales del texto, no por la categoría.
-        if positive_hits:
-            add("Identifica qué ocurrió y qué contribuyó a que te sintieras bien; conserva aquello que puedas repetir.")
-        if "tristeza" in emotions and ("miedo o inseguridad" in emotions or "enojo o frustración" in emotions):
-            add("Parece que reconoces varias emociones distintas. En lugar de juzgarlas como buenas o malas, intenta nombrar qué ocurrió antes de cada una y qué necesitabas en ese momento.")
-            add("Cuando una emoción sea intensa, haz una pausa antes de responder. Después puedes explicar lo que sientes usando frases como: «me sentí ___ cuando ocurrió ___ y necesito ___», sin culpar ni lastimar a nadie.")
-        if "enojo o frustración" in emotions:
-            add("Si algo te parece injusto, identifica el hecho concreto y qué cambio pedirías. Explica tu punto cuando estés más tranquilo y escucha también la otra versión.")
-        if "miedo o inseguridad" in emotions:
-            add("Cuando algo te preocupe, distingue si hay algo que puedas resolver ahora o si necesitas más información. Si no depende de ti todavía, acuerda cuándo volverás a revisarlo.")
-        if "tristeza" in emotions and positive_hits:
-            add("Reconoce también qué personas, lugares o actividades te hacen sentir acompañado y seguro; pueden ser recursos a los que recurras cuando tengas un día difícil.")
-        if "tristeza" in emotions:
-            add("Elige una actividad sencilla para hoy, como escuchar música, dibujar o pasar un rato en un espacio común. No tienes que forzarte a cambiar de ánimo inmediatamente.")
-        if "miedo o inseguridad" in emotions:
-            add("Anota qué sabes con certeza, qué temes que pueda pasar y qué paso concreto te ayudaría a prepararte.")
-        if "preocupación" in emotions and not anxiety_hits:
-            add("Escribe la preocupación principal y elige qué puedes hacer hoy. Si todavía no depende de ti, decide cuándo volverás a revisarla.")
-        if "agotamiento" in emotions:
-            add("Si puedes, aplaza una tarea no urgente y toma un descanso. Si el cansancio continúa o afecta tus actividades, coméntalo con una persona adulta de confianza.")
-        if "alegría o tranquilidad" in emotions and positive_hits:
-            add("Reconoce qué salió bien y qué condiciones ayudaron para identificar lo que te gustaría mantener.")
+            add("Si hay burlas, amenazas o acoso repetido, no tienes que resolverlo a solas: cuéntaselo a una persona adulta de confianza y pide apoyo en la escuela.")
+        if find_matches(text, FALL):
+            add("Si la caída ocurrió realmente, avisa a una persona adulta. Si tienes dolor fuerte, mareo, vómitos o dificultad para moverte, busca atención médica.")
+        if not recommendations and positive_hits:
+            add("Identifica qué ayudó a que te sintieras bien y piensa cómo puedes mantener ese hábito o momento en tu rutina.")
         if not recommendations:
-            if situations:
-                add("El texto menciona " + ", ".join(situations[:2]) + ". Identifica qué parte necesitas resolver primero y qué resultado te gustaría conseguir.")
-            elif emotions:
-                add("Has expresado " + ", ".join(emotions[:2]) + ". Piensa si ahora necesitas descansar, aclarar una duda, resolver algo pendiente o pedir apoyo.")
-            else:
-                add("Añade qué ocurrió, qué parte te preocupa y qué te gustaría que cambiara para recibir una recomendación más concreta.")
+            add("Intenta describir qué ocurrió justo antes de sentirte así y qué necesitas ahora: descansar, aclarar algo, resolver una tarea o recibir apoyo.")
+    if not recommendations:
+        add("Si quieres, puedes ampliar un poco el contexto para que las sugerencias sean más concretas y no asumir cosas que no has mencionado.")
+
 
     return {
         "category": category, "signals": signals, "recommendations": recommendations[:6],
@@ -483,7 +460,7 @@ class AlertaMenteApp:
                 "En México: 800 911 2000. Servicio de orientación y apoyo emocional.",
                 "Si hay una emergencia o peligro inmediato, llama al 911 o pide ayuda a una persona adulta de confianza.",
             ], "warning"),
-            ("SÍNTESIS INTERPRETATIVA", [synthesis], "normal"),
+            ("RESPUESTA Y SÍNTESIS", [synthesis], "normal"),
             ("EMOCIONES IDENTIFICADAS", result["emotions"] or ["No se identifica una emoción explícita con suficiente claridad."], "normal"),
             ("SITUACIONES MENCIONADAS", result["situations"] or ["No se identifica una situación específica."], "normal"),
             ("INDICADORES DE ÁNIMO", mood or ["Sin coincidencias claras."], "normal"),
