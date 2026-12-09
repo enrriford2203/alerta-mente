@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.4.6"
+VERSION = "2.4.7"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -321,10 +321,10 @@ def analyze(text: str) -> dict:
             add("Revisa el pedido y el comprobante para confirmar qué artículo faltó. Guarda recibos, mensajes y capturas de la compra, y contacta al vendedor o a la plataforma por un canal oficial solicitando por escrito el producto faltante o un reembolso.")
             add("Si no recibes respuesta, consulta las opciones de reclamación de protección al consumidor que correspondan a tu país. Evita compartir datos bancarios o personales en canales no verificados.")
         if workplace_context:
-            add("Parece que la distribución del trabajo se ha vuelto desigual y que estás asumiendo tareas que corresponden a otras personas. Es comprensible que eso genere frustración; no significa que debas hacerte responsable de todo.")
-            add("Antes de hablar con el equipo, anota dos o tres ejemplos concretos: qué tarea quedó pendiente, a quién le correspondía y cómo afectó al trabajo. Esto ayuda a plantear el problema con hechos y no desde reproches generales.")
-            add("Propón una conversación breve para repartir responsabilidades, definir quién hará cada tarea y acordar fechas de entrega. Puedes expresarlo así: «Me está tocando cubrir tareas adicionales y ya está afectando mi trabajo. Necesitamos distribuirlas claramente».")
-            add("Si ya lo has planteado y no cambia, registra los pendientes y conversa con tu supervisor o responsable, solicitando prioridades y una distribución clara. Mientras tanto, evita responder en caliente y procura no asumir silenciosamente tareas que no te corresponden.")
+            add("Suena desgastante esforzarte, cumplir y además sentir que tus aportaciones pasan desapercibidas, mientras que tus errores sí reciben atención. Es razonable que eso termine afectando tus ganas de seguir dando el mismo esfuerzo.")
+            add("No tienes que demostrar tu valor trabajando cada vez más ni compensar por tu cuenta lo que otras personas dejan pendiente. Durante unos días, lleva un registro sencillo de tus tareas, de lo que terminas y de las actividades extra que tienes que cubrir. Te servirá para explicar el impacto real sin convertir la conversación en un enfrentamiento.")
+            add("Cuando tengas un momento tranquilo, plantea dos asuntos por separado: cómo se están repartiendo las tareas y cómo recibes comentarios sobre tu trabajo. Por ejemplo: «Quiero hacer bien mi trabajo, pero últimamente estoy cubriendo pendientes adicionales. También me ayudaría recibir comentarios sobre lo que sí está funcionando, no solamente cuando hay un error. ¿Podemos revisar cómo repartir las tareas y cómo dar seguimiento?»")
+            add("Si no cambia después de hablarlo, pide a tu responsable que defina qué tareas tienen prioridad y cuáles pueden esperar cuando la carga sea excesiva. No prometas hacer todo al mismo tiempo. Si la situación ya está afectando tu descanso o tu estado de ánimo fuera del trabajo, coméntalo con alguien de confianza y busca apoyo antes de que el desgaste aumente.")
         if family_context:
             add("Parece que te está doliendo sentir que tu familia no toma en cuenta tu opinión ni tus emociones. También cuentas que callarte para evitar discusiones hace que acumules cosas; es comprensible que eso resulte desgastante.")
             add("Si te parece seguro, elige un momento tranquilo y habla de un solo tema a la vez. Puedes decir: «Cuando intento explicar lo que pienso y terminamos discutiendo, me siento poco escuchada. Necesito que me dejen terminar antes de responder».")
@@ -527,7 +527,7 @@ class AlertaMenteApp:
         # usa reglas lingüísticas y no debe inventar predicciones.
         sections = [
             ("CATEGORÍA PRINCIPAL", [category], "warning" if category == "MALESTAR" else "normal"),
-            ("RECOMENDACIONES CON ENFOQUE DE BIENESTAR", result["recommendations"], "normal"),
+            ("RECOMENDACIONES PERSONALIZADAS", result["recommendations"], "normal"),
             ("ALCANCE Y APOYO", [
                 "El programa identifica patrones de palabras y frases mediante reglas sencillas; no comprende toda la situación ni realiza diagnósticos.",
                 "No debe utilizarse para vigilar, etiquetar o tomar decisiones sobre otras personas. Si algo te preocupa, busca apoyo de una persona adulta de confianza.",
