@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.4.0"
+VERSION = "2.4.1"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -128,6 +128,8 @@ ANGER = [
     "me hicieron enojar", "me hizo enojar", "me frustra", "me frustra no poder",
     "me frustra que", "me da coraje", "me molesta que", "estoy harto", "estoy harta",
     "me siento frustrado", "me siento frustrada", "siento frustracion",
+    "estoy frustrado", "estoy frustrada", "estoy muy frustrado", "estoy muy frustrada",
+    "estoy perdiendo la paciencia", "pierdo la paciencia", "me cuesta mantener la paciencia",
     "me hizo sentir frustrado", "me hizo sentir frustrada", "eso me hizo sentir frustrado", "eso me hizo sentir frustrada",
     "me senti frustrado", "me senti frustrada", "siento enojo", "siento enfado", "enojo cuando", "me enojo cuando",
 ]
@@ -177,6 +179,7 @@ def analyze(text: str) -> dict:
         ("situación de enseñanza y evaluación", EDUCATION_CONTEXT),
         ("preocupación por las limitaciones físicas de personas cercanas", ["no pueden hacer ejercicio", "no pueden hacer trabajos con mucha fuerza", "no pueden hacer esfuerzo físico", "tienen limitaciones físicas", "personas a mi lado", "personas que tengo a mi lado"]),
         ("problema con una compra o reclamación", ["me hizo falta un producto", "me falto un producto", "no venia el producto", "no venia incluido", "producto que compre", "producto que compré", "no hay modo de reclamar", "no puedo reclamar", "no me dejan reclamar", "no me quieren devolver el dinero", "pedido incompleto", "compra incompleta", "me llego incompleto", "me llegó incompleto"]),
+        ("conflicto laboral y reparto desigual de responsabilidades", ["compañeros de trabajo", "compañeros del trabajo", "compañeros de oficina", "no tienen compromiso con sus responsabilidades", "no cumplen con sus responsabilidades", "terminar las actividades que les corresponden", "cargar con todo el trabajo", "los demas se despreocupan", "los demás se despreocupan", "me cuesta mantener una buena actitud en la oficina"]),
     ]
     situations = [label for label, phrases in situation_groups if find_matches(text, phrases)]
 
@@ -271,6 +274,11 @@ def analyze(text: str) -> dict:
             add("Es comprensible que te sientas frustrada o frustrado: esperabas recibir un producto por el que pagaste y ahora no encuentras una forma clara de resolverlo. El problema concreto parece ser la compra incompleta y la falta de un canal de reclamación.")
             add("Revisa el pedido y el comprobante para confirmar qué artículo faltó. Guarda recibos, mensajes y capturas de la compra, y contacta al vendedor o a la plataforma por un canal oficial solicitando por escrito el producto faltante o un reembolso.")
             add("Si no recibes respuesta, consulta las opciones de reclamación de protección al consumidor que correspondan a tu país. Evita compartir datos bancarios o personales en canales no verificados.")
+        if find_matches(text, ["compañeros de trabajo", "compañeros del trabajo", "compañeros de oficina", "no tienen compromiso con sus responsabilidades", "no cumplen con sus responsabilidades", "terminar las actividades que les corresponden", "cargar con todo el trabajo", "los demas se despreocupan", "me cuesta mantener una buena actitud en la oficina"]):
+            add("Parece que la distribución del trabajo se ha vuelto desigual y que estás asumiendo tareas que corresponden a otras personas. Es comprensible que eso genere frustración; no significa que debas hacerte responsable de todo.")
+            add("Antes de hablar con el equipo, anota dos o tres ejemplos concretos: qué tarea quedó pendiente, a quién le correspondía y cómo afectó al trabajo. Esto ayuda a plantear el problema con hechos y no desde reproches generales.")
+            add("Propón una conversación breve para repartir responsabilidades, definir quién hará cada tarea y acordar fechas de entrega. Puedes expresarlo así: «Me está tocando cubrir tareas adicionales y ya está afectando mi trabajo. Necesitamos distribuirlas claramente».")
+            add("Si ya lo has planteado y no cambia, registra los pendientes y conversa con tu supervisor o responsable, solicitando prioridades y una distribución clara. Mientras tanto, evita responder en caliente y procura no asumir silenciosamente tareas que no te corresponden.")
         if relationship_hits:
             add("Antes de hablar, aclara para ti qué necesitas: que te escuchen, resolver un desacuerdo o marcar un límite. Cuando sea seguro hacerlo, habla desde tu experiencia: «yo me sentí… cuando… y me gustaría…».")
             add("No tienes que resolver la relación en una sola conversación. Date tiempo para pensar qué trato consideras respetuoso y busca apoyo de alguien confiable si te sientes presionado o inseguro.")
