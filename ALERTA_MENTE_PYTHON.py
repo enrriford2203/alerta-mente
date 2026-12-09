@@ -184,11 +184,9 @@ def analyze(text: str) -> dict:
     ])
     # Admite intensificadores entre el verbo y la emoción: "me siento muy decepcionada",
     # "estoy bastante dolida", etc. Evita depender de una coincidencia literal exacta.
-    family_emotion = bool(re.search(
-        r"\\b(me siento|estoy|me encuentro)\\s+(?:(?:muy|bastante|realmente|tan|super)\\s+)?"
-        r"(decepcionad[oa]s?|dol id[oa]s?|ignorad[oa]s?|herid[oa]s?)\\b".replace("dol id", "dol"),
-        n
-    )) or "me duele" in n
+    family_emotion = any(term in n for term in [
+        'decepcionad', 'dolid', 'ignorad', 'herid'
+    ]) or 'me duele' in n
     family_distress = family_context and (bool(anger_hits) or family_emotion)
 
     emotion_groups = {
