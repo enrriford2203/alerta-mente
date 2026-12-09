@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.3.2"
+VERSION = "2.4.0"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -128,7 +128,8 @@ ANGER = [
     "me hicieron enojar", "me hizo enojar", "me frustra", "me frustra no poder",
     "me frustra que", "me da coraje", "me molesta que", "estoy harto", "estoy harta",
     "me siento frustrado", "me siento frustrada", "siento frustracion",
-    "siento enojo", "siento enfado", "enojo cuando", "me enojo cuando",
+    "me hizo sentir frustrado", "me hizo sentir frustrada", "eso me hizo sentir frustrado", "eso me hizo sentir frustrada",
+    "me senti frustrado", "me senti frustrada", "siento enojo", "siento enfado", "enojo cuando", "me enojo cuando",
 ]
 EDUCATION_CONTEXT = [
     "mis alumnos", "mis estudiantes", "los alumnos", "los estudiantes",
@@ -175,6 +176,7 @@ def analyze(text: str) -> dict:
         ("caída o posible lesión", FALL),
         ("situación de enseñanza y evaluación", EDUCATION_CONTEXT),
         ("preocupación por las limitaciones físicas de personas cercanas", ["no pueden hacer ejercicio", "no pueden hacer trabajos con mucha fuerza", "no pueden hacer esfuerzo físico", "tienen limitaciones físicas", "personas a mi lado", "personas que tengo a mi lado"]),
+        ("problema con una compra o reclamación", ["me hizo falta un producto", "me falto un producto", "no venia el producto", "no venia incluido", "producto que compre", "producto que compré", "no hay modo de reclamar", "no puedo reclamar", "no me dejan reclamar", "no me quieren devolver el dinero", "pedido incompleto", "compra incompleta", "me llego incompleto", "me llegó incompleto"]),
     ]
     situations = [label for label, phrases in situation_groups if find_matches(text, phrases)]
 
@@ -265,6 +267,10 @@ def analyze(text: str) -> dict:
         if find_matches(text, ["me siento mal por", "me preocupa que no puedan", "no pueden hacer ejercicio", "no pueden hacer trabajos con mucha fuerza", "no pueden hacer esfuerzo físico"]):
             add("Parece que te afecta ver que algunas personas cercanas tienen dificultades para realizar ciertas actividades físicas. Es comprensible que te importe su bienestar; intenta distinguir entre lo que está en tus manos y lo que depende de sus propias condiciones.")
             add("Puedes preguntarles qué tipo de apoyo desean, escuchar cómo viven su situación y ofrecer ayuda sin presionarlas ni asumir que necesitan lo mismo. Respeta sus capacidades y decisiones.")
+        if find_matches(text, ["me hizo falta un producto", "me falto un producto", "no venia el producto", "producto que compre", "no hay modo de reclamar", "no puedo reclamar", "no me dejan reclamar", "pedido incompleto", "compra incompleta", "me llego incompleto"]):
+            add("Es comprensible que te sientas frustrada o frustrado: esperabas recibir un producto por el que pagaste y ahora no encuentras una forma clara de resolverlo. El problema concreto parece ser la compra incompleta y la falta de un canal de reclamación.")
+            add("Revisa el pedido y el comprobante para confirmar qué artículo faltó. Guarda recibos, mensajes y capturas de la compra, y contacta al vendedor o a la plataforma por un canal oficial solicitando por escrito el producto faltante o un reembolso.")
+            add("Si no recibes respuesta, consulta las opciones de reclamación de protección al consumidor que correspondan a tu país. Evita compartir datos bancarios o personales en canales no verificados.")
         if relationship_hits:
             add("Antes de hablar, aclara para ti qué necesitas: que te escuchen, resolver un desacuerdo o marcar un límite. Cuando sea seguro hacerlo, habla desde tu experiencia: «yo me sentí… cuando… y me gustaría…».")
             add("No tienes que resolver la relación en una sola conversación. Date tiempo para pensar qué trato consideras respetuoso y busca apoyo de alguien confiable si te sientes presionado o inseguro.")
