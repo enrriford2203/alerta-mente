@@ -22,7 +22,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "3.2.1"
+VERSION = "3.2.2"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -107,7 +107,10 @@ URGENT = [
     "pensamientos de hacerme dano", "no quiero seguir viviendo",
 ]
 STRESS = [
-    "estoy estresado", "estoy estresada", "mucha presion", "todo se me viene encima",
+    "estoy estresado", "estoy estresada", "me siento estresado", "me siento estresada",
+    "ultimamente me siento estresado", "ultimamente me siento estresada",
+    "ando estresado", "ando estresada", "me genera estres", "me causa estres",
+    "mucha presion", "todo se me viene encima",
     "tengo demasiadas responsabilidades", "no puedo con todo", "me siento al limite",
     "me cuesta concentrarme", "no puedo organizarme", "me siento agotado",
     "estoy preocupado por reprobar", "estoy preocupada por reprobar",
@@ -124,6 +127,9 @@ RELATIONSHIP = [
 SCHOOL = [
     "me cuesta estudiar", "no entiendo la tarea", "tengo muchas tareas",
     "me va mal en la escuela", "presion academica",
+    "proyecto escolar", "proyecto de la escuela", "proyecto para la materia",
+    "si no hago bien repruebo", "si no lo hago bien repruebo",
+    "si no entrego repruebo", "reprobar la materia", "repruebo la materia",
     "reprobar mis materias", "reprobar una materia", "reprobar materias",
     "perder mis materias", "me preocupa reprobar", "temo reprobar",
 ]
@@ -145,6 +151,8 @@ EDUCATION_CONTEXT = [
     "mis alumnos", "mis estudiantes", "los alumnos", "los estudiantes",
     "calificaciones", "reprobar", "oportunidad de pasar", "equipos", "aprendan",
     "atender tiempos", "entregar trabajos", "responsabilidad en clase",
+    "proyecto escolar", "proyecto de la escuela", "proyecto para la materia",
+    "proyecto", "materia",
 ]
 LONELY = ["me siento solo", "me siento sola", "nadie me entiende", "no tengo amigos", "me excluyen"]
 BULLYING = ["me hacen bullying", "sufro bullying", "me acosan", "se burlan de mi", "me amenazan"]
@@ -179,6 +187,8 @@ def generate_ai_guidance(user_text: str, local_result: dict) -> dict:
         "Eres un asistente educativo de orientación emocional no clínico. "
         "Responde únicamente en español natural, claro y respetuoso. "
         "Lee el texto completo y basa todo exclusivamente en lo que la persona escribió. "
+        "Reconoce expresiones directas como 'me siento estresado' o 'me siento estresada' como estrés explícito. "
+        "Si menciona un proyecto escolar, una materia o el riesgo de reprobar, reconoce la dificultad escolar y no la niegues. "
         "No inventes escuela, trabajo, familia, síntomas ni acontecimientos. "
         "Distingue una ruptura de pareja de una dificultad escolar. "
         "Si no hay suficiente información, dilo con prudencia. "
@@ -348,6 +358,7 @@ def analyze(text: str) -> dict:
         "enojo o frustración": ANGER + ["siento enojo", "enojo cuando", "me enojo cuando", "me molesta cuando", "siento enfado"],
         "decepción o dolor emocional": ["me siento decepcionada", "me siento muy decepcionada", "me siento decepcionado", "me siento muy decepcionado", "estoy decepcionada", "estoy muy decepcionada", "estoy decepcionado", "estoy muy decepcionado", "me duele que", "me duele cuando", "me siento ignorada", "me siento ignorado"],
         "soledad": LONELY,
+        "estrés o presión": STRESS,
         "agotamiento": ["estoy agotado", "estoy agotada", "no tengo energia", "me siento sin fuerzas", "estoy cansado", "estoy cansada"],
         "preocupación o tristeza por otras personas": ["me siento mal por", "me preocupa que otras personas", "me da tristeza que no puedan", "me siento triste por ellos", "me siento mal por ellos"],
         "alegría o tranquilidad": ["estoy feliz", "me siento feliz", "estoy contento", "estoy contenta", "me siento tranquilo", "me siento tranquila", "me siento en paz", "siento alegria", "siento amor", "siento tranquilidad", "estoy en un lugar seguro"],
@@ -485,7 +496,10 @@ def analyze(text: str) -> dict:
         if education_hits:
             add("Separa el problema en partes: qué ocurrió, qué necesitas que cambie y cuál es el siguiente paso realista. Si participan otras personas, acuerden responsabilidades claras y una fecha para revisar cómo va.")
             add("Reconoce el esfuerzo que sí se hizo, sin cargar tú solo con todo. Si la situación te supera, pide apoyo a un docente, orientador o adulto de confianza.")
-        if find_matches(text, SCHOOL) and has_any(text, ["reprobar", "me preocupa la escuela", "no entiendo", "tareas", "examen"]):
+        if find_matches(text, SCHOOL) and has_any(text, ["proyecto", "materia", "reprobar", "escuela", "tarea"]):
+            add("La preocupación parece estar relacionada con un proyecto que puede afectar tu calificación. Revisa las instrucciones o la rúbrica y divide el trabajo en entregables pequeños; empieza por la parte que más puntaje aporta.")
+            add("Anota qué necesitas terminar y cuánto tiempo tienes. Si alguna instrucción no está clara, pregunta cuanto antes al docente qué es indispensable para aprobar y si puede revisar un avance antes de la entrega.")
+        if find_matches(text, SCHOOL) and has_any(text, ["reprobar", "me preocupa la escuela", "no entiendo", "tareas", "examen", "proyecto", "materia"]):
             add("Anota las tareas o temas pendientes y elige uno para empezar. Si no entiendes algo, prepara una pregunta específica para tu docente.")
         if find_matches(text, SLEEP):
             add("Prueba mantener horarios de descanso parecidos y dejar anotados los pendientes antes de acostarte. Si el problema continúa y afecta tu día, coméntalo con una persona adulta de confianza.")
