@@ -22,7 +22,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "3.0.0"
+VERSION = "3.1.0"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -152,13 +152,8 @@ FALL = ["me cai de las escaleras", "me cai", "me he caido", "me golpee", "me res
 
 
 def generate_ai_guidance(user_text: str, local_result: dict) -> dict:
-    """Genera orientación personalizada mediante OpenAI Responses API.
-    La clave se lee únicamente desde OPENAI_API_KEY; nunca se guarda en el código.
-    """
-    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
-    if not api_key:
-        raise RuntimeError("Falta configurar OPENAI_API_KEY en este equipo.")
-    prompt = {
+    """Genera orientación con Ollama en este mismo equipo; no usa servicios en la nube."""
+    prompt_data = {
         "texto_usuario": user_text,
         "analisis_local": {
             "categoria": local_result.get("category"),
@@ -167,63 +162,71 @@ def generate_ai_guidance(user_text: str, local_result: dict) -> dict:
             "indicadores": local_result.get("signals", []),
         },
         "tarea": (
-            "Responde en español natural y cálido. Interpreta el contexto completo: "
-            "qué ocurrió, qué parece estar afectando a la persona y qué necesidades prácticas aparecen. "
-            "No diagnostiques, no afirmes saber exactamente lo que siente, no inventes hechos. "
-            "Redacta una síntesis breve y de 3 a 5 recomendaciones concretas, variadas y realistas, "
-            "relacionadas directamente con este texto. Evita frases prefabricadas, consejos vagos y "
-            "preguntas para reflexionar. No hagas que todo se resuelva hablando con alguien. "
-            "Si el texto describe peligro inmediato o posible daño, prioriza pedir ayuda inmediata "
-            "a una persona adulta de confianza y servicios de emergencia locales. "
-            "No minimices ni dramatices. Devuelve SOLO JSON válido con claves "
-            "'sintesis' (string) y 'recomendaciones' (array de strings)."
+            "Analiza el contexto completo en español natural y respetuoso. Explica brevemente "
+            "qué situación parece afectar a la persona, sin asegurar que conoces exactamente "
+            "lo que siente. No diagnostiques ni inventes hechos. Escribe una síntesis breve y "
+            "entre 3 y 5 recomendaciones concretas, variadas y directamente relacionadas con "
+            "lo que cuenta. Evita consejos vagos o repetitivos. No hagas que todo se resuelva "
+            "hablando con alguien. Si menciona peligro inmediato, recomienda buscar ahora mismo "
+            "a una persona adulta de confianza y ayuda de emergencia. No incluyas detalles "
+            "gráficos ni instrucciones dañinas. Devuelve exclusivamente un objeto JSON válido "
+            "con las claves 'sintesis' (texto) y 'recomendaciones' (lista de textos)."
         ),
     }
-    payload = json.dumps({
-        "model": "gpt-5.5",
-        "instructions": (
-            "Eres un asistente de orientación emocional no clínico. Mantén límites claros: "
-            "no eres psicólogo, no diagnosticas ni sustituyes atención profesional. "
-            "Protege la privacidad: no repitas datos personales innecesarios."
-        ),
-        "input": json.dumps(prompt, ensure_ascii=False),
-        "max_output_tokens": 900,
-    }).encode("utf-8")
+    payload = {
+        "model": "qwen2.5:0.5b",
+        "stream": False,
+        "format": "json",
+        "options": {"temperature": 0.35},
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "Eres un asistente educativo de orientación emocional no clínico. "
+                    "No eres psicólogo, no diagnosticas y no sustituyes ayuda profesional. "
+                    "Responde con empatía, prudencia y lenguaje claro. No etiquetes a la persona."
+                ),
+            },
+            {"role": "user", "content": json.dumps(prompt_data, ensure_ascii=False)},
+        ],
+    }
     request = urllib.request.Request(
-        "https://api.openai.com/v1/responses",
-        data=payload,
-        headers={"Authorization": "Bearer " + api_key,
-                 "Content-Type": "application/json"},
+        "http://127.0.0.1:11434/api/chat",
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=45) as response:
+        with urllib.request.urlopen(request, timeout=120) as response:
             data = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:500]
-        raise RuntimeError("El servicio de IA respondió con un error: " + detail) from exc
+        detail = exc.read().decode("utf-8", errors="replace")[:300]
+        raise RuntimeError("Ollama respondió con un error: " + detail) from exc
     except (urllib.error.URLError, TimeoutError) as exc:
-        raise RuntimeError("No se pudo conectar. Revisa Internet e inténtalo de nuevo.") from exc
+        raise RuntimeError(
+            "No se pudo conectar con Ollama. Comprueba que Ollama esté abierto "
+            "y que el modelo qwen2.5:0.5b esté instalado."
+        ) from exc
 
-    output = data.get("output_text", "")
-    if not output:
-        chunks = []
-        for item in data.get("output", []):
-            for part in item.get("content", []):
-                if part.get("type") == "output_text":
-                    chunks.append(part.get("text", ""))
-        output = "\n".join(chunks)
+    output = data.get("message", {}).get("content", "")
     try:
         result = json.loads(output)
         recommendations = result.get("recomendaciones", [])
         synthesis = result.get("sintesis", "")
         if not isinstance(recommendations, list) or not synthesis:
             raise ValueError("Formato incompleto")
-        return {"sintesis": str(synthesis),
-                "recommendations": [str(x) for x in recommendations[:5] if str(x).strip()]}
-    except (json.JSONDecodeError, ValueError, AttributeError) as exc:
-        raise RuntimeError("La IA devolvió una respuesta que no se pudo interpretar.") from exc
-
+        cleaned = [str(item).strip() for item in recommendations if str(item).strip()]
+        if not cleaned:
+            raise ValueError("No se generaron recomendaciones")
+        return {
+            "sintesis": str(synthesis).strip(),
+            "recommendations": cleaned[:5],
+        }
+    except (json.JSONDecodeError, ValueError, AttributeError, TypeError) as exc:
+        raise RuntimeError(
+            "El modelo local devolvió una respuesta que no se pudo interpretar. "
+            "Se conservarán los resultados del análisis local."
+        ) from exc
 
 
 def analyze(text: str) -> dict:
@@ -511,10 +514,10 @@ class AlertaMenteApp:
 
         notice = tk.Label(
             self.root,
-            text="Herramienta educativa, no diagnostica ni sustituye una evaluación profesional. "
-                 "El modo IA envía el texto a un servicio externo para generar orientación; no escribas nombres, "
-                 "teléfonos, direcciones ni datos que identifiquen a alguien. Usa solo con autorización de un adulto "
-                 "responsable y una clave API configurada de forma privada. El historial permanece local.",
+            text="Herramienta educativa: no diagnostica ni sustituye una evaluación profesional. "
+                 "La IA funciona mediante Ollama en este equipo; el texto no se envía a servidores externos. "
+                 "Evita incluir nombres, teléfonos, direcciones u otros datos identificables. "
+                 "El historial permanece guardado localmente.",
             bg="#fff7df", fg="#654d12", justify="left", wraplength=950,
             padx=14, pady=10, font=("Segoe UI", 9)
         )
@@ -556,7 +559,7 @@ class AlertaMenteApp:
         self.result.tag_configure("warning", foreground="#9b1c1c", font=("Segoe UI", 10, "bold"))
         self.result.tag_configure("normal", foreground="#243447")
 
-        footer = tk.Label(self.root, text=f"Versión {VERSION} · Procesamiento local · Sin conexión a servidores",
+        footer = tk.Label(self.root, text=f"Versión {VERSION} · IA local mediante Ollama",
                           bg="#eef3f8", fg="#64748b", font=("Segoe UI", 8))
         footer.pack(pady=(0, 8))
 
@@ -667,7 +670,7 @@ class AlertaMenteApp:
             elif heading == "ALCANCE Y APOYO":
                 updated.append((heading, [
                     "Orientación generada por IA a partir del texto compartido. No es un diagnóstico ni sustituye a un profesional.",
-                    "El texto se envió a un servicio externo para generar esta respuesta. Evita incluir datos personales."
+                    "El texto se procesó mediante Ollama en este mismo equipo; no se envió a un servicio externo."
                 ], tag))
             else:
                 updated.append((heading, lines, tag))
@@ -678,8 +681,8 @@ class AlertaMenteApp:
         self.root.title(f"{APP_NAME} - modo local")
         messagebox.showwarning(
             "No se pudo generar la orientación con IA",
-            error + "\n\nSe muestran los resultados locales basados en reglas. "
-            "Comprueba la configuración de OPENAI_API_KEY con una persona adulta responsable."
+            error + "\n\nSe muestran los resultados del análisis local basado en reglas. "
+            "Abre Ollama y verifica que el modelo qwen2.5:0.5b esté instalado."
         )
 
     def clear(self):
