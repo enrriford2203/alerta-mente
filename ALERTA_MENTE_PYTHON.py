@@ -77,7 +77,7 @@ POSITIVE = [
 ]
 NEGATIVE = [
     "me siento mal", "me siento muy mal", "me siento horrible", "me siento fatal",
-    "me siento triste", "estoy triste", "me siento deprimido", "me siento deprimida",
+    "me siento triste", "me he sentido triste", "estoy triste", "me siento deprimido", "me siento deprimida",
     "entre en depresion", "tengo depresion", "sufro depresion", "tengo ansiedad",
     "siento ansiedad", "estoy ansioso", "estoy ansiosa", "tengo miedo",
     "me siento solo", "me siento sola", "me siento vacio", "me siento vacia",
@@ -472,7 +472,11 @@ def analyze(text: str) -> dict:
             add("Parece que te está doliendo sentir que tu familia no toma en cuenta tu opinión ni tus emociones. También cuentas que callarte para evitar discusiones hace que acumules cosas; es comprensible que eso resulte desgastante.")
             add("Si te parece seguro, elige un momento tranquilo y habla de un solo tema a la vez. Puedes decir: «Cuando intento explicar lo que pienso y terminamos discutiendo, me siento poco escuchada. Necesito que me dejen terminar antes de responder».")
             add("Si hablar cara a cara suele terminar en discusión, escribe primero lo que quieres comunicar o busca a un familiar de confianza que pueda ayudar a que la conversación sea respetuosa. No tienes que resolverlo todo en una sola charla.")
-        if relationship_hits:
+        if relationship_hits and has_any(text, ["termine con mi novio", "termine con mi novia", "termine una relacion", "termine mi relacion", "ruptura sentimental", "me dejo mi novio", "me dejo mi novia"]):
+            add("Una ruptura puede remover muchas emociones. No tienes que decidir ahora qué hacer con la relación ni sentirte mejor de inmediato; date tiempo para asimilar lo ocurrido.")
+            add("Por ahora, elige una actividad sencilla que te ayude a mantener tu rutina —comer, descansar, caminar un poco o retomar algo que disfrutas— y procura no aislarte de las personas con quienes te sientes seguro.")
+            add("Si necesitas hablar con tu expareja, espera a sentirte con más calma y piensa primero qué quieres comunicar. Si la tristeza se mantiene, se intensifica o afecta tus actividades diarias, cuéntaselo a una persona adulta de confianza y pide orientación.")
+        elif relationship_hits:
             add("Antes de hablar, aclara para ti qué necesitas: que te escuchen, resolver un desacuerdo o marcar un límite. Cuando sea seguro hacerlo, habla desde tu experiencia: «yo me sentí… cuando… y me gustaría…».")
             add("No tienes que resolver la relación en una sola conversación. Date tiempo para pensar qué trato consideras respetuoso y busca apoyo de alguien confiable si te sientes presionado o inseguro.")
         if anger_hits:
@@ -743,7 +747,8 @@ class AlertaMenteApp:
         messagebox.showwarning(
             "No se pudo generar la orientación con IA",
             error + "\n\nSe muestran los resultados del análisis local basado en reglas. "
-            "Abre Ollama y verifica que el modelo qwen2.5:0.5b esté instalado."
+            "Si Ollama ya está abierto, el modelo pudo responder con un formato no compatible; "
+            "la aplicación conservará el análisis local sin inventar recomendaciones de IA."
         )
 
     def clear(self):
