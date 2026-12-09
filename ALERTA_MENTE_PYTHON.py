@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 APP_NAME = "ALERTA-MENTE"
-VERSION = "2.4.5"
+VERSION = "2.4.6"
 INITIAL_PASSWORD = "AlertaMente2026!"
 MAX_TEXT = 5000
 
@@ -162,18 +162,27 @@ def analyze(text: str) -> dict:
     # Detección directa de conflictos laborales: no depende de que una frase emocional
     # concreta aparezca en una lista de palabras clave.
     workplace_phrases = [
+        "en mi trabajo", "en el trabajo", "en mi empleo", "en la oficina",
         "compañeros de trabajo", "compañeros del trabajo", "compañeros de oficina",
         "no tienen compromiso con sus responsabilidades", "no cumplen con sus responsabilidades",
         "terminar las actividades que les corresponden", "cargar con todo el trabajo",
         "los demás se despreocupan", "los demas se despreocupan",
         "me cuesta mantener una buena actitud en la oficina",
+        "nadie reconoce mi esfuerzo", "nadie reconozca el esfuerzo",
+        "no reconocen mi trabajo", "no valoran mi trabajo",
     ]
     workplace_context = any(normalize(phrase) in n for phrase in workplace_phrases)
+    workplace_emotional_signals = [
+        "me molesta", "me molesta mucho", "me frustra", "me siento frustrado",
+        "me siento frustrada", "estoy frustrado", "estoy frustrada",
+        "poco valorado", "poco valorada", "no me valoran", "no reconocen mi esfuerzo",
+        "menos motivacion", "perdiendo la motivacion", "sin motivacion",
+        "me cuesta mantener una buena actitud", "estoy perdiendo la paciencia",
+        "me siento ignorado", "me siento ignorada", "me siento desanimado",
+        "me siento desanimada",
+    ]
     workplace_distress = workplace_context and (
-        bool(anger_hits) or any(normalize(p) in n for p in [
-            "estoy frustrado", "estoy frustrada", "estoy perdiendo la paciencia",
-            "me molesta", "me cuesta mantener una buena actitud"
-        ])
+        bool(anger_hits) or any(normalize(p) in n for p in workplace_emotional_signals)
     )
     family_context = any(normalize(p) in n for p in [
         "mi familia no toma en cuenta", "no toman en cuenta lo que pienso",
